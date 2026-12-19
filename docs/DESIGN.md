@@ -89,22 +89,46 @@ Libre app 成为接收端——告警责任转移到第三方代码。不可接�
 | Route / 路线 | Shape / 形态 | Verdict / 裁定 |
 |---|---|---|
 | 1. Existing bridge app (GlucoDataHandler, HealthConnect-LibreLinkUp) 现成桥接 app | Zero development; follower credentials entrusted to third-party code. Source review found: no `clientRecordId` (watermark dedup duplicates after data clear), write-time instead of measurement-time `zoneOffset`, wrong device attribution; one writes only the current value and broke on regional timestamp formats. 零开发；凭据交给第三方代码。源码审查发现：无 clientRecordId（水位去重、清数据即重复）、zoneOffset 用写入时刻而非测量时刻、设备归属错误；另一款只写当前值且因区域时间格式损坏。 | **[rejected]** — credentials + data-quality flaws. **[已否]** |
-| 2. Self-written Android app, write-only to Health Connect 自写 Android app，只写 Health Connect | Polls LibreLinkUp on the wearer's phone, writes glucose to Health Connect. Fills the Health Connect gap; credentials stay in family code + phone keystore. Depends on phone background execution and on whether the Muse Health Connect connector returns **raw samples** or only hourly aggregates. 在佩戴者手机轮询 LibreLinkUp 并写入 Health Connect。补上 HC 缺环；凭据不出家庭代码与手机 keystore。依赖手机后台执行，以及 Muse 连接器是否返回**原始样本**而非只有小时聚合。 | **[chosen first]** — v0.1 prototype decides. **[先行]** |
-| 3. Server-side polling by the family agent 家人 agent 服务端轮询 | Independent of the phone; most reliable archive (SQLite in the agent's workspace). Does not populate Health Connect. 不依赖手机；归档最可靠（agent workspace 内 SQLite）。但不填 Health Connect。 | **[held]** — added if route 2 alone is insufficient. **[保留]** |
-| 2+3 hybrid 混合 | Both legs, two follower accounts (one consumer each). Health Connect filled + complete raw archive. 双腿并行，两个 follower 账号。HC 填满 + 原始归档完整。 | **[open]** — decided by v0.1 test. **[待定]** |
+| 2. Self-written Android app, write-only to Health Connect 自写 Android app，只写 Health Connect | Polls LibreLinkUp on the wearer's phone, writes glucose to Health Connect. Fills the Health Connect gap; credentials stay in family code + phone keystore. Depends on phone background execution and on whether the Muse Health Connect connector returns **raw samples** or only hourly aggregates. 在佩戴者手机轮询 LibreLinkUp 并写入 Health Connect。补上 HC 缺环；凭据不出家庭代码与手机 keystore。依赖手机后台执行，以及 Muse 连接器是否返回**原始样本**而非只有小时聚合。 | **[chosen]** — app leg of the 2+3 hybrid (see below). **[已选]** |
+| 3. Server-side polling by the family agent 家人 agent 服务端轮询 | Independent of the phone; most reliable archive (SQLite in the agent's workspace). Does not populate Health Connect. 不依赖手机；归档最可靠（agent workspace 内 SQLite）。但不填 Health Connect。 | **[chosen]** — archive leg of the 2+3 hybrid, transitional (see below). **[已选]** |
+| 2+3 hybrid 混合 | Both legs, two follower accounts (one consumer each). Health Connect filled + complete raw archive. 双腿并行，两个 follower 账号。HC 填满 + 原始归档完整。 | **[chosen 2026-12-19]** — see verdict below. **[已选]** |
 
-Current state: route 2 first. v0.1 writes synthetic data only (last
-~3 h, 12 points) on a family phone; then the Muse connector is queried.
-Raw `blood_glucose` samples returned → route 2 alone. Hourly
-average/min/max only → add route 3. The connector's field table lists
-glucose aggregates; sample support cannot be verified without real
-records in Health Connect (field names are not validated), hence the
-empirical test instead of speculation.
+Verdict (2026-12-19, empirical): the v0.1 test ran on a family phone
+(Android 17) — write-only grant and 12 synthetic records OK — but the
+Muse Health Connect connector's permission request **has no blood
+glucose item at all** (screenshot-verified: Vitals lists only heart
+rate / HRV / resting heart rate). Route 2 alone therefore cannot feed
+the family agent, regardless of raw-vs-aggregate. Decision: **2+3
+hybrid**. The app stays a pure bridge writing Health Connect only —
+the lightest Play health-declaration tier (diabetes falls under
+Medical / Diseases and Conditions Management; the internal-testing
+track does not trigger the declaration at all, officially verified) —
+and server-side polling by the family agent is a transitional archive
+while Muse lacks glucose support, deliberately kept out of the app
+binary so it never widens the app's review scope. If Muse later adds
+glucose, the archive leg can retire.
 
-现状：先走路线 2。v0.1 只写合成数据（最近约 3 小时、12 个点）到家人
-手机，再查 Muse 连接器。返回原始样本 → 路线 2 单独成立；只有小时
-均值/极值 → 加路线 3。连接器字段表只有血糖聚合项；Health Connect 里
-没有真实记录时样本支持度无从验证（字段名不校验），故用实测代替猜测。
+裁定（2026-12-19，实测）：v0.1 在家人手机（Android 17）跑通——只写授权
+与 12 条合成记录 OK——但 Muse Health Connect 连接器的权限申请**根本
+没有血糖项**（截图实证：Vitals 只有心率/HRV/静息心率）。路线 2 单独
+因此喂不到家人 agent，与原始/聚合之争无关。决定：**2+3 混合**。App
+保持纯桥接、只写 Health Connect——Play 健康申报最轻档（diabetes 属
+Medical / Diseases and Conditions Management 类；internal testing 轨
+不触发申报，官方实证）——家人 agent 的服务端轮询是 Muse 不支持血糖
+期间的过渡归档，刻意不进 app 二进制，永不扩大 app 审查范围。日后
+Muse 支持血糖，归档腿可退役。
+
+Install friction found by the same test: Advanced Protection (account
+enrollment on any signed-in Google account, even with device
+protection off) blocks sideloading and sideloaded updates; unenrolling
+every account plus repeated Play Store force-stop/cache-clear (policy
+cache refresh) was needed to install. Long-term distribution therefore
+targets the Play internal-testing track, which bypasses the block.
+
+同次实测发现的装机摩擦：Advanced Protection（任一登录 Google 账号的
+账号级注册，即使 device protection 关）拦截侧载及侧载更新；须逐账号
+unenroll + 反复 force-stop/清 Play Store cache（刷新策略缓存）才装上。
+长期分发因此走 Play internal testing 轨，绕开拦截。
 
 ## 4. Health Connect design / Health Connect 设计 (2026-12-19)
 
@@ -198,16 +222,16 @@ instrumented test 已评估：模拟器镜像的 Health Connect 与权限弹窗
 
 ## 7. Open decisions / 待定事项
 
-- [open] Connector raw samples vs aggregates only → v0.1 test decides
-  route 2 alone vs 2+3. / 连接器原始样本还是只有聚合 → v0.1 实测定路线。
+- [decided 2026-12-19] 2+3 hybrid; connector has no glucose permission
+  item at all. / 2+3 混合已定；连接器根本无血糖权限项。
 - [open] Wearer's consent + dedicated follower email choice.
   / 佩戴者同意 + 专用 follower 邮箱选定。
 - [open] Canadian account `FactoryTimestamp` string format — verify by
   test before relying on parsing (regional formats broke other tools).
   / 加拿大账号 FactoryTimestamp 格式须实测后才可依赖解析。
-- [open] Play Console registration (family decision, planned
-  2026-12-20) if publishing later; sideload until then.
-  / 若日后上架需 Play Console 注册（家人已定 2026-12-20 办理）；此前侧载。
+- [open] Play internal-testing distribution once the developer account
+  clears identity verification; sideload until then.
+  / 开发者账号身份审核通过后走 Play internal 轨分发；此前侧载。
 - [open] Android developer verification rollout (from 2027) may add
   sideload friction; limited-distribution registration is the fallback.
   / Android 开发者验证（2027 起）可能增加侧载摩擦；有限分发注册兜底。
@@ -228,3 +252,46 @@ instrumented test 已评估：模拟器镜像的 Health Connect 与权限弹窗
 - Least privilege throughout: write-only permission, no network until a
   version actually needs it, single Health Connect writer.
   全程最小权限：只写权限、无需要不加网络、单一 HC 写入者。
+
+## 9. v0.2: consent gate + developer menu (2026-12-19)
+
+- **Pathway explanation + consent**: first run shows a long-form,
+  plain-language explanation of why the app exists and the full data
+  pathway (sensor → official app → Abbott cloud → LibreLinkUp follower
+  sharing → this app as invited follower → Health Connect), what the
+  app does not do (no Health Connect reads, no developer server,
+  credentials only in the phone keystore), and the user's three
+  independent off-switches. No function is reachable before explicit
+  agreement; agreement persists; the explanation stays re-readable
+  from the main screen. The pathway is stated plainly so users judge
+  for themselves.
+  **通路说明 + 同意门**：首次运行展示长篇通俗说明——为什么做这个
+  app、完整数据通路（传感器 → 官方 app → Abbott 云 → LibreLinkUp
+  follower 分享 → 本 app 以受邀 follower 身份读取 → Health
+  Connect）、不做的事（不读 HC、无开发者服务器、凭据只存手机
+  keystore）、三个独立的停用开关。未明确同意不进入任何功能；同意
+  状态持久化；说明可在主屏重看。通路说清楚，用户自己判断。
+- **Developer menu** (tap version label 7 times): a Play reviewer
+  likely has no LibreLinkUp account or data, so the menu imports a
+  locally built mock payload with the **same structure** as a real
+  LibreLinkUp packet through the **same** parse → map → write pipeline
+  (no back-door write path). Mock values cycle 888/777/666 mg/dL —
+  obviously fake, but within Health Connect's 900 mg/dL cap (999
+  would poison the transactional batch). Mock records carry a `mock:`
+  clientRecordId prefix and mock device attribution; deletion is by
+  exact id list for that prefix only, so it can never delete real
+  (`libre3:`) records. A separate button cleans up v0.1 `synthetic:`
+  records the same way.
+  **开发者菜单**（版本处连点 7 次）：Play 审核员大概率没有
+  LibreLinkUp 账号和数据，菜单导入本地构造的 mock 数据包——结构与
+  真实 LibreLinkUp 包相同，走同一条解析 → 映射 → 写管线（无后门
+  写路径）。Mock 值 888/777/666 mg/dL 循环——一眼假，但在 HC
+  900 mg/dL 上限内（999 会毒化事务批）。Mock 记录带 `mock:` ID
+  前缀与 mock 设备归属；删除按该前缀精确 ID 列表，绝不误删真实
+  （`libre3:`）记录。另有按钮同法清理 v0.1 `synthetic:` 记录。
+- **Still no network**: v0.2 declares no INTERNET and no read
+  permission; real LibreLinkUp polling and the server archive leg are
+  both pending (archive leg on hold for a family decision). The
+  pipeline structure is what this version verifies.
+  **仍无网络**：v0.2 不声明 INTERNET 与读权限；真实轮询与服务端
+  归档腿都未接（归档腿等家人再想）。本版验证的是管线结构。

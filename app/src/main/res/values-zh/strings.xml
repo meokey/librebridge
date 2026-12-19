@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LibreBridge</string>
+    <string name="tagline">把 Libre 血糖写进 Health Connect——只写，只在这台手机上。</string>
+    <string name="status_title">状态</string>
+    <string name="status_checking">正在检查 Health Connect…</string>
+    <string name="status_unavailable">这台设备上 Health Connect 不可用。</string>
+    <string name="status_granted">Health Connect：可用\n写入权限：已授予\n\n本版本尚未连接 LibreLinkUp，连接功能在后续版本到来；在此之前不会自动写入任何数据。</string>
+    <string name="status_not_granted">Health Connect：可用\n写入权限：尚未授予\n\n授予写入权限后，LibreBridge 才能把血糖记录写进 Health Connect。</string>
+    <string name="btn_grant">授予写入权限</string>
+    <string name="btn_about">关于与数据通路</string>
+    <string name="version_format">版本 %1$s</string>
+
+    <string name="consent_title">开始之前</string>
+    <string name="btn_agree">我已了解，继续</string>
+    <string name="btn_decline">暂不</string>
+    <string name="btn_back">返回</string>
+    <string name="consent_body">为什么做这个 app\n\nFreeStyle Libre 官方 app 不把血糖读数同步到 Android Health Connect，也没有公开的开发者 API 可以把数据送进去。如果你把 Health Connect 当作健康数据的家——活动、睡眠、体重都在那里——血糖历史是唯一进不去的一块，除非手动从 LibreView 导出 CSV 再手工导入别处。\n\nLibreBridge 补的就是这一环。它是一座小桥，只做一件事：把已经分享给 follower 账号的血糖读数，写进这台手机的 Health Connect。\n\n数据通路\n\n1. FreeStyle Libre 3 传感器把读数发给佩戴者手机上的官方 Libre app。官方 app 始终是接收端和告警层；LibreBridge 从不与传感器通信，也从不取代官方 app。\n\n2. 官方 app 把读数上传到 Abbott 云端——这正是它为 LibreView 已经在做的事。\n\n3. 在官方 app 里，佩戴者可以通过 LibreLinkUp 邀请 follower。Follower 用自己的账号登录，看到佩戴者的血糖读数。控制权在佩戴者手里：邀请随时可撤销，follower 永远不需要佩戴者的密码。\n\n4. LibreBridge 以一个专用 follower 账号登录——这个账号是佩戴者邀请的、专为本 app 创建的，与任何人自己的 follower 账号分开——从 Abbott 云端读取分享的读数。\n\n5. LibreBridge 把读数写进这台手机的 Health Connect，成为归属 FreeStyle Libre 3 的血糖记录。此后，任何你授予了 Health Connect 访问权限的 app 或服务都可以使用它们，权限由你在 Health Connect 设置里控制。\n\nLibreBridge 不做的事\n\n• 它读不了 Health Connect。它只声明一个权限——写血糖——别无其他。它没有任何途径看到你的其它健康数据。\n\n• 它不把你的数据发给开发者。没有开发者服务器，没有分析统计，没有广告。读数从 Abbott 云端到这台手机再到 Health Connect，不去任何别的地方。\n\n• 你的 follower 登录凭据只存在这台手机的 Android 受保护 keystore 里，永不上传。\n\n• 它不提供医疗建议、告警或治疗指导。那些始终由官方 Libre app 负责。\n\n你的控制权\n\n你可以随时在三个相互独立的地方停掉一切：在官方 Libre app 里撤销 follower 邀请、在 Health Connect 设置里撤销 LibreBridge 的写入权限、或在 Health Connect 里删除 LibreBridge 写过的记录。卸载 LibreBridge 不会删除已写入的记录；想删干净请在 Health Connect 里删。\n\n请读完上面的通路，自行判断是否接受。继续即表示你同意在此基础上使用 LibreBridge。</string>
+
+    <string name="dev_title">开发者菜单</string>
+    <string name="dev_body">供没有 LibreLinkUp 账号时审核与测试：导入一个本地构造的 mock 数据包（结构与真实 LibreLinkUp 数据包相同，数值在 888/777/666 mg/dL 间循环——一眼假，且在 Health Connect 900 mg/dL 上限之内），走与真实数据完全相同的解析—写入管线。Mock 记录带有可区分的 ID 前缀和 mock 设备归属，删除它们绝不会碰到真实记录。</string>
+    <string name="btn_import_mock">导入 mock 数据</string>
+    <string name="btn_delete_mock">删除 mock 数据</string>
+    <string name="btn_delete_legacy">删除 v0.1 合成数据</string>
+    <string name="dev_imported">已导入 %1$d 条 mock 记录。到 Health Connect → 血糖 查看（888/777/666 mg/dL）。</string>
+    <string name="dev_deleted_mock">Mock 记录已删除，未触碰真实记录。</string>
+    <string name="dev_deleted_legacy">v0.1 合成记录已删除。</string>
+    <string name="dev_failed">失败：%1$s</string>
+    <string name="dev_need_permission">请先授予 Health Connect 写入权限。</string>
+
+    <string name="privacy_title">隐私政策</string>
+    <string name="privacy_body">LibreBridge 只把血糖记录写进这台设备上的 Health Connect。它只声明一个权限：写血糖。它读不了任何健康数据。它没有开发者服务器、没有分析统计、没有广告；读数从 Abbott 云端（经佩戴者邀请的 LibreLinkUp follower 账号）到这台手机再到 Health Connect，不去任何别的地方。Follower 登录凭据只存在这台手机的受保护 keystore 里。本 app 写过的记录可在 Health Connect 设置里删除，授权也可在那里随时撤销。完整数据通路见 app 内「关于与数据通路」。</string>
+</resources>
