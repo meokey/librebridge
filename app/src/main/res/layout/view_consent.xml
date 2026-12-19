@@ -43,7 +43,7 @@
                 android:layout_marginTop="16dp"
                 android:paddingVertical="8dp"
                 android:text="@string/consent_official_link"
-                android:textColor="@color/primary_dark" />
+                android:textColor="@color/btn_secondary_text" />
             <TextView
                 android:id="@+id/consent_link2"
                 style="@style/Body"
@@ -51,7 +51,7 @@
                 android:layout_height="wrap_content"
                 android:paddingVertical="8dp"
                 android:text="@string/consent_official_link2"
-                android:textColor="@color/primary_dark" />
+                android:textColor="@color/btn_secondary_text" />
         </LinearLayout>
     </ScrollView>
 
@@ -68,7 +68,7 @@
             android:background="@drawable/btn_primary"
             android:text="@string/btn_agree"
             android:textAllCaps="false"
-            android:textColor="#FFFFFF"
+            android:textColor="@color/btn_primary_text"
             android:textSize="16sp" />
 
         <Button
@@ -79,7 +79,7 @@
             android:background="@drawable/btn_secondary"
             android:text="@string/btn_decline"
             android:textAllCaps="false"
-            android:textColor="@color/primary_dark"
+            android:textColor="@color/btn_secondary_text"
             android:textSize="16sp" />
     </LinearLayout>
 </LinearLayout>

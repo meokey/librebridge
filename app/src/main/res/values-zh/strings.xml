@@ -40,6 +40,8 @@
     <string name="status_not_granted">写入权限：尚未授予</string>
     <string name="btn_grant">授予写入权限</string>
     <string name="btn_revoke">移除权限</string>
+    <string name="revoke_note">已请求移除。Health Connect 可能要等本 app 重启后才显示变化——想立刻移除，请用下面的 Health Connect 设置（App permissions → LibreBridge → 关闭 Blood glucose）。</string>
+    <string name="btn_hc_settings">打开 Health Connect 设置</string>
 
     <string name="section_optional">可选权限</string>
     <string name="optional_help">这些让后台获取更准时。没有它们也能用，但读数可能延迟或出现空缺。</string>
