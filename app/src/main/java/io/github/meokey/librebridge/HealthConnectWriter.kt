@@ -1,6 +1,7 @@
 package io.github.meokey.librebridge
 
 import android.content.Context
+import android.content.Intent
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.BloodGlucoseRecord
@@ -24,6 +25,17 @@ class HealthConnectWriter(context: Context) {
         }
 
     val isAvailable: Boolean get() = client != null
+
+    /**
+     * Official intent to Health Connect's data-management screen, so
+     * the user can verify written/deleted records by eye (this app
+     * cannot read them back). No public deep link reaches the
+     * Blood glucose / LibreBridge entries page directly.
+     */
+    fun manageDataIntent(context: Context): Intent =
+        HealthConnectClient.getHealthConnectManageDataIntent(
+            context, "com.google.android.apps.healthdata",
+        )
 
     suspend fun hasWritePermission(): Boolean {
         val c = client ?: return false

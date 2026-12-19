@@ -7,7 +7,7 @@
 
     <!-- Consent / explanation (advisor-rewritten plain language, half-screen) -->
     <string name="consent_title">How LibreBridge helps</string>
-    <string name="consent_body">The official FreeStyle Libre app doesn\'t send glucose readings to Health Connect. LibreBridge fills that one gap.\n\nHow it works: your sensor sends readings to the official Libre app, then to Abbott\'s cloud. You invite a separate LibreLinkUp follower account. LibreBridge signs in as that follower and copies the shared readings into Health Connect on this phone. Nothing is sent anywhere else, and the follower sign-in stays on your phone.\n\nIt only writes glucose to Health Connect — it never reads your health data. It gives no alarms or medical advice; your official Libre app stays in charge.\n\nYou\'re in control: stop anytime by revoking the follower invite, removing the write permission, or deleting the records in Health Connect.\n\nBy continuing, you agree to use LibreBridge this way.</string>
+    <string name="consent_body">The official Libre app doesn\'t send readings to Health Connect. LibreBridge fills that one gap.\n\nYou invite a separate LibreLinkUp follower account; LibreBridge signs in as that follower and copies the shared readings into Health Connect on this phone — nowhere else.\n\nIt only writes glucose; it never reads your health data, gives no alarms or medical advice. Stop anytime: revoke the follower invite, remove the write permission, or delete the records.\n\nBy continuing, you agree to use LibreBridge this way.</string>
     <string name="consent_official_link">What is LibreLinkUp? (Abbott) ↗</string>
     <string name="consent_official_link2">How LibreLinkUp works (Abbott) ↗</string>
     <string name="btn_agree">I understand — continue</string>
@@ -57,12 +57,18 @@
     <string name="opt_mobile_body">Why: keeps collection working when Data Saver is on. Without it, checks on mobile data may be paused until Wi-Fi. Each check is tiny (a few KB).</string>
     <string name="opt_internet_title">Internet</string>
     <string name="opt_internet_body">Needed to fetch readings from Abbott\'s cloud — this one isn\'t optional, and Android grants it automatically. Without a network connection, nothing is collected.</string>
-    <string name="btn_open_settings">Open settings</string>
-    <string name="opt_settings_hint">In settings: App info → Mobile data &amp; Wi-Fi (background / unrestricted data) and App battery usage → Unrestricted.</string>
+    <string name="btn_open_this_setting">Open this setting</string>
+    <string name="badge_required">Required</string>
+    <string name="flow_sensor">Sensor</string>
+    <string name="flow_libre_app">Libre app</string>
+    <string name="flow_cloud">Abbott cloud</string>
+    <string name="flow_linkup">LibreLinkUp</string>
+    <string name="flow_health">Health Connect</string>
+    <string name="opt_settings_hint">Each button opens its own setting. Battery opens the optimization list — find LibreBridge and choose Unrestricted. If a button can\'t open, use App info → Mobile data &amp; Wi-Fi / App battery usage.</string>
 
     <!-- Developer menu -->
     <string name="dev_title">Developer menu</string>
-    <string name="dev_body">For review/testing without a LibreLinkUp account. This simulates a scheduled collection: the mock readings below (same packet structure as real data, values 888/777/666 mg/dL — obviously fake) are written to Health Connect through the same pipeline real data uses. Note: Health Connect may display them in mmol/L (49.3 / 43.1 / 37.0). Mock records carry a distinct id prefix, so deleting them never touches real records.</string>
+    <string name="dev_body">For review/testing without a LibreLinkUp account. This simulates a scheduled collection: the mock readings below (same packet structure as real data, obviously-fake values in your unit — 49.9/44.4/39.9 mmol/L or 888/777/666 mg/dL) are written to Health Connect through the same pipeline real data uses. Mock records carry a distinct id prefix, so deleting them never touches real records.</string>
     <string name="dev_mock_list_title">Mock readings to write (latest %1$d of 12):</string>
     <string name="btn_import_mock">Write mock readings</string>
     <string name="btn_delete_mock">Delete mock readings</string>
@@ -71,6 +77,7 @@
     <string name="dev_deleted_mock">Mock records deleted. Real records were not touched.</string>
     <string name="dev_deleted_legacy">v0.1 synthetic records deleted.</string>
     <string name="dev_failed">Failed: %1$s</string>
+    <string name="btn_open_health_connect">Open Health Connect to check</string>
     <string name="dev_need_permission">Grant the Health Connect write permission first.</string>
 
     <string name="privacy_title">Privacy policy</string>

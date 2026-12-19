@@ -159,16 +159,21 @@ connect(email.text.toString().trim(), password.text.toString())
                 )
             }
         }
-        findViewById<Button>(R.id.btn_app_settings).setOnClickListener {
-            // App info page: Mobile data & Wi-Fi and App battery usage
-            // live one tap below it; Android offers no direct deep link
-            // to those sub-pages for other apps.
-            startActivity(
-                Intent(
-                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                    Uri.fromParts("package", packageName, null),
-                ),
-            )
+        // Each optional permission opens its own most-direct system
+        // entry (see SettingsIntents); App info is only the fallback
+        // for devices without the direct activity.
+        fun openOptional(setting: SettingsIntents.OptionalSetting) {
+            runCatching { startActivity(SettingsIntents.intent(setting, packageName)) }
+                .onFailure { startActivity(SettingsIntents.appInfoIntent(packageName)) }
+        }
+        findViewById<Button>(R.id.btn_opt_battery).setOnClickListener {
+            openOptional(SettingsIntents.OptionalSetting.BATTERY)
+        }
+        findViewById<Button>(R.id.btn_opt_background).setOnClickListener {
+            openOptional(SettingsIntents.OptionalSetting.BACKGROUND_DATA)
+        }
+        findViewById<Button>(R.id.btn_opt_mobile).setOnClickListener {
+            openOptional(SettingsIntents.OptionalSetting.MOBILE_DATA)
         }
         findViewById<Button>(R.id.btn_about).setOnClickListener { showConsent(firstRun = false) }
         val version = findViewById<TextView>(R.id.version)
@@ -268,8 +273,24 @@ connect(email.text.toString().trim(), password.text.toString())
     private fun showDevMenu() {
         val view = layoutInflater.inflate(R.layout.dialog_dev, null)
         val devStatus = view.findViewById<TextView>(R.id.dev_status)
-        fun report(message: String) {
+        val openHealth = view.findViewById<Button>(R.id.btn_open_health_connect)
+        openHealth.setOnClickListener {
+            // One-tap verification: Health Connect data management,
+            // falling back to its home screen. The status text keeps
+            // the manual path (Blood glucose -> LibreBridge).
+            runCatching { startActivity(writer.manageDataIntent(this)) }
+                .onFailure {
+                    runCatching {
+                        startActivity(
+                            Intent("android.health.connect.action.HEALTH_HOME_SETTINGS"),
+                        )
+                    }
+                }
+        }
+        fun report(message: String, verifyInHealthConnect: Boolean = false) {
             devStatus.text = message
+            openHealth.visibility =
+                if (verifyInHealthConnect) View.VISIBLE else View.GONE
             log(message)
         }
         // List exactly what will be written (latest few of the 12),
@@ -277,14 +298,13 @@ connect(email.text.toString().trim(), password.text.toString())
         // recognisable as the same obviously-fake values.
         val now = Instant.now()
         val points = GlucosePipeline.parseAndMap(
-            MockData.buildPayload(now, ZoneId.systemDefault()),
+            MockData.buildPayload(now, ZoneId.systemDefault(), Locale.getDefault()),
             GlucosePipeline.Origin.MOCK, now,
         )
         val timeFormat = DateTimeFormatter.ofPattern("HH:mm")
         val preview = points.takeLast(DEV_PREVIEW_COUNT).joinToString("\n") { point ->
             val time = point.time.atZone(ZoneId.systemDefault()).format(timeFormat)
-            val mmol = point.mgPerDl / 18.016
-            "%s  %.0f mg/dL  (%.1f mmol/L)".format(Locale.US, time, point.mgPerDl, mmol)
+            "%s  %s".format(Locale.US, time, GlucoseUnits.format(point.mgPerDl, Locale.getDefault()))
         }
         view.findViewById<TextView>(R.id.dev_mock_list).text =
             getString(R.string.dev_mock_list_title, DEV_PREVIEW_COUNT) + "\n" + preview
@@ -297,23 +317,23 @@ connect(email.text.toString().trim(), password.text.toString())
                 }
                 runCatching {
                     val at = Instant.now()
-                    val payload = MockData.buildPayload(at, ZoneId.systemDefault())
+                    val payload = MockData.buildPayload(at, ZoneId.systemDefault(), Locale.getDefault())
                     val mockPoints = GlucosePipeline.parseAndMap(
                         payload, GlucosePipeline.Origin.MOCK, at,
                     )
                     writer.write(mockPoints)
-                }.onSuccess { report(getString(R.string.dev_imported, it)) }
+                }.onSuccess { report(getString(R.string.dev_imported, it), verifyInHealthConnect = true) }
                     .onFailure { report(getString(R.string.dev_failed, it.message)) }
             }
         }
         view.findViewById<Button>(R.id.btn_delete_mock).setOnClickListener {
             deleteByPrefix(GlucosePipeline.Origin.MOCK.idPrefix) {
-                report(getString(R.string.dev_deleted_mock))
+                report(getString(R.string.dev_deleted_mock), verifyInHealthConnect = true)
             }
         }
         view.findViewById<Button>(R.id.btn_delete_legacy).setOnClickListener {
             deleteByPrefix(LEGACY_SYNTHETIC_PREFIX) {
-                report(getString(R.string.dev_deleted_legacy))
+                report(getString(R.string.dev_deleted_legacy), verifyInHealthConnect = true)
             }
         }
         AlertDialog.Builder(this, R.style.Theme_LibreBridge_Dialog).setView(view).show()

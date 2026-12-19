@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Self-drawn lock glyph for the Required badge (no third-party icons). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="16dp"
+    android:height="16dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
+    android:tint="#92400E">
+    <path
+        android:fillColor="#92400E"
+        android:pathData="M12,2 a5,5 0 0,1 5,5 v3 h1 a2,2 0 0,1 2,2 v8 a2,2 0 0,1 -2,2 H6 a2,2 0 0,1 -2,-2 v-8 a2,2 0 0,1 2,-2 h1 V7 a5,5 0 0,1 5,-5 Z M12,5 a2,2 0 0,0 -2,2 v3 h4 V7 a2,2 0 0,0 -2,-2 Z" />
+</vector>

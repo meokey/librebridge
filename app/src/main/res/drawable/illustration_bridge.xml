@@ -1,32 +1,55 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Advisor illustration: two phones, readings crossing a bridge arc. -->
+<!--
+  Self-drawn pathway chain: sensor patch -> phone -> cloud -> phone ->
+  heart/chart. No Abbott/Google logos (trademark + Play impersonation
+  risk); LibreLinkUp / Health Connect are named in text labels below
+  the illustration (nominative use), never as embedded brand marks.
+-->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="320dp"
-    android:height="120dp"
+    android:height="84dp"
     android:viewportWidth="320"
-    android:viewportHeight="120">
-    <path
-        android:fillColor="#E9F3F1"
-        android:strokeColor="#1F6F6B"
-        android:strokeWidth="3"
-        android:pathData="M36,14 h52 a10,10 0 0,1 10,10 v72 a10,10 0 0,1 -10,10 h-52 a10,10 0 0,1 -10,-10 v-72 a10,10 0 0,1 10,-10 Z" />
-    <path
-        android:fillColor="#FFFFFF"
-        android:strokeColor="#1F6F6B"
-        android:strokeWidth="3"
-        android:pathData="M232,14 h52 a10,10 0 0,1 10,10 v72 a10,10 0 0,1 -10,10 h-52 a10,10 0 0,1 -10,-10 v-72 a10,10 0 0,1 10,-10 Z" />
-    <path
-        android:strokeColor="#1F6F6B"
-        android:strokeWidth="5"
+    android:viewportHeight="84">
+    <!-- arrows -->
+    <path android:strokeColor="#0F766E" android:strokeWidth="3"
         android:strokeLineCap="round"
-        android:pathData="M102,84 Q160,40 218,84" />
-    <path
-        android:fillColor="#F2C14E"
-        android:pathData="M126,62 m-6,0 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0" />
-    <path
-        android:fillColor="#F2C14E"
-        android:pathData="M160,54 m-6,0 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0" />
-    <path
-        android:fillColor="#F2C14E"
-        android:pathData="M194,62 m-6,0 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0" />
+        android:pathData="M52,42 L66,42 M62,36 L68,42 L62,48" />
+    <path android:strokeColor="#0F766E" android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:pathData="M116,42 L130,42 M126,36 L132,42 L126,48" />
+    <path android:strokeColor="#0F766E" android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:pathData="M188,42 L202,42 M198,36 L204,42 L198,48" />
+    <path android:strokeColor="#0F766E" android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:pathData="M252,42 L266,42 M262,36 L268,42 L262,48" />
+    <!-- sensor patch -->
+    <path android:fillColor="#E9F3F1" android:strokeColor="#0F766E"
+        android:strokeWidth="3"
+        android:pathData="M28,42 m-20,0 a20,20 0 1,0 40,0 a20,20 0 1,0 -40,0" />
+    <path android:fillColor="#F2C14E"
+        android:pathData="M28,42 m-7,0 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0" />
+    <!-- phone 1 (Libre app) -->
+    <path android:fillColor="#FFFFFF" android:strokeColor="#0F766E"
+        android:strokeWidth="3"
+        android:pathData="M82,16 h20 a6,6 0 0,1 6,6 v40 a6,6 0 0,1 -6,6 H82 a6,6 0 0,1 -6,-6 V22 a6,6 0 0,1 6,-6 Z" />
+    <path android:fillColor="#0F766E"
+        android:pathData="M92,60 m-2.5,0 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0" />
+    <!-- cloud -->
+    <path android:fillColor="#E9F3F1" android:strokeColor="#0F766E"
+        android:strokeWidth="3"
+        android:pathData="M146,58 a12,12 0 0,1 -2,-23.8 A16,16 0 0,1 175,30 a11,11 0 0,1 3,28 Z" />
+    <!-- phone 2 (LibreLinkUp follower) -->
+    <path android:fillColor="#FFFFFF" android:strokeColor="#0F766E"
+        android:strokeWidth="3"
+        android:pathData="M218,16 h20 a6,6 0 0,1 6,6 v40 a6,6 0 0,1 -6,6 h-20 a6,6 0 0,1 -6,-6 V22 a6,6 0 0,1 6,-6 Z" />
+    <path android:fillColor="#F2C14E"
+        android:pathData="M228,30 m-5,0 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0" />
+    <!-- heart / chart (Health Connect) -->
+    <path android:fillColor="#FEE2E2" android:strokeColor="#DC2626"
+        android:strokeWidth="3"
+        android:pathData="M292,64 C276,52 272,42 276,33 C279,26 288,25 292,31 C296,25 305,26 308,33 C312,42 308,52 292,64 Z" />
+    <path android:strokeColor="#DC2626" android:strokeWidth="2.5"
+        android:strokeLineCap="round"
+        android:pathData="M282,43 h5 l2.5,-5 l3.5,9 l2.5,-4 h6.5" />
 </vector>

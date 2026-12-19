@@ -4,6 +4,7 @@ import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset
+import java.util.Locale
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -12,13 +13,23 @@ import org.json.JSONObject
  * locally, so the full parse -> map -> write pipeline can be exercised
  * (e.g. by a Play reviewer) without a LibreLinkUp account or sensor.
  *
- * Values cycle 888 / 777 / 666 mg/dL — obviously fake at a glance. Not
- * 999: Health Connect accepts at most 50 mmol/L (~900 mg/dL), and one
- * out-of-range record poisons the whole transactional insert batch.
+ * Values are obviously fake in the user's own unit: 888 / 777 / 666
+ * mg/dL, or 49.9 / 44.4 / 39.9 mmol/L where mmol/L is the local unit
+ * (Canada etc.). Not 999 / 99: Health Connect accepts at most
+ * 50 mmol/L (~900 mg/dL), and one out-of-range record poisons the
+ * whole transactional insert batch.
  */
 object MockData {
 
     val MOCK_VALUES_MG_PER_DL = listOf(888.0, 777.0, 666.0)
+    val MOCK_VALUES_MMOL_PER_L = listOf(49.9, 44.4, 39.9)
+
+    /** Fake values in mg/dL, patterned for the locale's display unit. */
+    fun valuesMgPerDl(locale: Locale): List<Double> =
+        when (GlucoseUnits.forLocale(locale)) {
+            GlucoseUnits.Unit.MMOL_PER_L -> MOCK_VALUES_MMOL_PER_L.map { it * 18.016 }
+            GlucoseUnits.Unit.MG_PER_DL -> MOCK_VALUES_MG_PER_DL
+        }
 
     /**
      * ~3 hours of 15-minute points ending about 15 minutes ago (12 graph
@@ -27,14 +38,15 @@ object MockData {
      * repeated imports produce identical timestamps and ids (upsert, not
      * duplicate), and delete-by-id always covers them.
      */
-    fun buildPayload(now: Instant, zone: ZoneId): String {
+    fun buildPayload(now: Instant, zone: ZoneId, locale: Locale = Locale.US): String {
         val quarterSec = 15L * 60
         val endEpoch = (now.epochSecond - quarterSec) / quarterSec * quarterSec
         val graph = JSONArray()
         var lastEntry: JSONObject? = null
         for (i in 11 downTo 0) {
             val epoch = endEpoch - i * quarterSec
-            val value = MOCK_VALUES_MG_PER_DL[(11 - i) % MOCK_VALUES_MG_PER_DL.size]
+            val values = valuesMgPerDl(locale)
+            val value = values[(11 - i) % values.size]
             val entry = entry(epoch, value, zone)
             graph.put(entry)
             lastEntry = entry
