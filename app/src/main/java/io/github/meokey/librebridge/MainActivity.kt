@@ -61,6 +61,9 @@ class MainActivity : ComponentActivity() {
         findViewById<TextView>(R.id.consent_link).setOnClickListener {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(OFFICIAL_LINK)))
         }
+        findViewById<TextView>(R.id.consent_link2).setOnClickListener {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(OFFICIAL_LINK_2)))
+        }
         val agree = findViewById<Button>(R.id.btn_agree)
         val decline = findViewById<Button>(R.id.btn_decline)
         if (firstRun) {
@@ -173,5 +176,7 @@ class MainActivity : ComponentActivity() {
         private const val LEGACY_SYNTHETIC_PREFIX = "synthetic"
         private const val OFFICIAL_LINK =
             "https://www.freestyle.abbott/en-ca/support/what-is-the-librelinkup-app.html"
+        private const val OFFICIAL_LINK_2 =
+            "https://www.freestyle.abbott/en-ca/support/how-does-the-librelinkup-app-work.html"
     }
 }

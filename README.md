@@ -123,3 +123,4 @@ MIT. Not affiliated with Abbott; FreeStyle Libre is a trademark of Abbott.
 MIT 许可。与 Abbott 无关联；FreeStyle Libre 为 Abbott 商标。
 
 Official reference / 官方说明: Abbott, "What is the LibreLinkUp App?" — https://www.freestyle.abbott/en-ca/support/what-is-the-librelinkup-app.html
+Abbott, "How LibreLinkUp App Works" — https://www.freestyle.abbott/en-ca/support/how-does-the-librelinkup-app-work.html

@@ -31,4 +31,5 @@
     <string name="privacy_title">Privacy policy</string>
     <string name="privacy_body">LibreBridge writes blood glucose records to Health Connect on this device only. Its single permission is write blood glucose; it cannot read health data. No developer server, analytics, or ads: readings move from Abbott\'s cloud (via a LibreLinkUp follower account the wearer invited) to this phone to Health Connect, and nowhere else. The follower sign-in stays in this phone\'s keystore. Records can be deleted and access revoked in Health Connect settings. See \"About &amp; data pathway\" in the app for the full pathway.</string>
     <string name="consent_official_link">Official LibreLinkUp explanation (Abbott) ↗</string>
+    <string name="consent_official_link2">How LibreLinkUp works (Abbott) ↗</string>
 </resources>

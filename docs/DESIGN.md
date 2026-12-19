@@ -306,3 +306,4 @@ instrumented test 已评估：模拟器镜像的 Health Connect 与权限弹窗
   说明文案控制在约半屏：为什么做、一条通路链、不做的事、停用开关。
 
 Official reference / 官方说明: Abbott, "What is the LibreLinkUp App?" — https://www.freestyle.abbott/en-ca/support/what-is-the-librelinkup-app.html
+Abbott, "How LibreLinkUp App Works" — https://www.freestyle.abbott/en-ca/support/how-does-the-librelinkup-app-work.html
