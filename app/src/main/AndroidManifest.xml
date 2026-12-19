@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!-- Write-only by design: the single Health Connect permission this app
-         declares. No READ_*, and deliberately no INTERNET in v0.1. -->
+         declares. No READ_*, and deliberately no INTERNET until a version actually polls. -->
     <uses-permission android:name="android.permission.health.WRITE_BLOOD_GLUCOSE" />
 
     <!-- Health Connect availability check on Android 13 and lower, where it
@@ -13,7 +13,7 @@
 
     <application
         android:label="@string/app_name"
-        android:theme="@android:style/Theme.Material.NoActionBar"
+        android:theme="@style/Theme.LibreBridge"
         android:allowBackup="false">
 
         <activity

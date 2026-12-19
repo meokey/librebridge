@@ -11,7 +11,8 @@ import androidx.health.connect.client.units.BloodGlucose
 
 /**
  * Thin wrapper over HealthConnectClient: availability, permission state,
- * synthetic write, and one-tap delete of everything this app wrote.
+ * writing mapped points, and deleting records by exact clientRecordId.
+ * Write-only: this app never reads Health Connect.
  */
 class HealthConnectWriter(context: Context) {
 
@@ -30,10 +31,10 @@ class HealthConnectWriter(context: Context) {
     }
 
     /** Writes points in batches of at most 1000; returns records written. */
-    suspend fun write(points: List<SyntheticData.Point>): Int {
+    suspend fun write(points: List<GlucosePipeline.MappedPoint>): Int {
         val c = checkNotNull(client) { "Health Connect is not available" }
         var written = 0
-        for (batch in SyntheticData.batches(points)) {
+        for (batch in GlucosePipeline.batches(points)) {
             val records = batch.map { it.toRecord() }
             c.insertRecords(records)
             written += records.size
@@ -42,20 +43,16 @@ class HealthConnectWriter(context: Context) {
     }
 
     /**
-     * Deletes every record this app could have written, in one call:
-     * synthetic ids for the last 48 hours of 15-minute slots. Deleting ids
-     * that do not exist is a no-op, so cleanup is always one tap.
+     * Deletes exactly the given clientRecordIds. Callers build the list
+     * from a single origin prefix (see GlucosePipeline.deleteIds), so
+     * mock cleanup can never match real records.
      */
-    suspend fun deleteAllSynthetic(nowEpochSecond: Long): Int {
+    suspend fun deleteByClientIds(ids: List<String>) {
         val c = checkNotNull(client) { "Health Connect is not available" }
-        val quarterSec = 15L * 60
-        val endEpoch = nowEpochSecond / quarterSec * quarterSec
-        val ids = (0 until 48 * 4).map { i -> "synthetic:${endEpoch - i * quarterSec}" }
         c.deleteRecords(BloodGlucoseRecord::class, emptyList(), ids)
-        return ids.size
     }
 
-    private fun SyntheticData.Point.toRecord(): BloodGlucoseRecord =
+    private fun GlucosePipeline.MappedPoint.toRecord(): BloodGlucoseRecord =
         BloodGlucoseRecord(
             time = time,
             zoneOffset = zoneOffset,
@@ -64,12 +61,13 @@ class HealthConnectWriter(context: Context) {
             mealType = MealType.MEAL_TYPE_UNKNOWN,
             relationToMeal = BloodGlucoseRecord.RELATION_TO_MEAL_UNKNOWN,
             metadata = Metadata.autoRecorded(
-                // Honest attribution for v0.1 synthetic data. Real Libre data
-                // will switch to manufacturer="Abbott", model="FreeStyle Libre 3".
+                // Honest attribution comes from the pipeline origin: real
+                // data is Abbott / FreeStyle Libre 3, mock data is
+                // labelled mock, never attributed to a real sensor.
                 device = Device(
                     type = Device.TYPE_UNKNOWN,
-                    manufacturer = "LibreBridge prototype",
-                    model = "synthetic",
+                    manufacturer = deviceManufacturer,
+                    model = deviceModel,
                 ),
                 clientRecordId = clientRecordId,
                 clientRecordVersion = 0,
