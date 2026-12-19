@@ -2,6 +2,8 @@ package io.github.meokey.librebridge
 
 import android.app.AlertDialog
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.util.Log
 import android.view.View
@@ -53,7 +55,15 @@ class MainActivity : ComponentActivity() {
 
     private fun showConsent(firstRun: Boolean) {
         setContentView(R.layout.view_consent)
+        applySystemBarInsets(findViewById(R.id.root))
         findViewById<TextView>(R.id.consent_body).text = getString(R.string.consent_body)
+        // External browser via Intent; needs no INTERNET permission.
+        findViewById<TextView>(R.id.consent_link).setOnClickListener {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(OFFICIAL_LINK)))
+        }
+        findViewById<TextView>(R.id.consent_link2).setOnClickListener {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(OFFICIAL_LINK_2)))
+        }
         val agree = findViewById<Button>(R.id.btn_agree)
         val decline = findViewById<Button>(R.id.btn_decline)
         if (firstRun) {
@@ -77,6 +87,7 @@ class MainActivity : ComponentActivity() {
     private fun showMain() {
         versionTaps = 0
         setContentView(R.layout.activity_main)
+        applySystemBarInsets(findViewById(R.id.root))
         findViewById<Button>(R.id.btn_grant).setOnClickListener {
             requestPermission.launch(setOf(HealthConnectWriter.WRITE_PERMISSION))
         }
@@ -163,5 +174,9 @@ class MainActivity : ComponentActivity() {
         private const val KEY_AGREED = "pathway_agreed"
         private const val DEV_MENU_TAPS = 7
         private const val LEGACY_SYNTHETIC_PREFIX = "synthetic"
+        private const val OFFICIAL_LINK =
+            "https://www.freestyle.abbott/en-ca/support/what-is-the-librelinkup-app.html"
+        private const val OFFICIAL_LINK_2 =
+            "https://www.freestyle.abbott/en-ca/support/how-does-the-librelinkup-app-work.html"
     }
 }
