@@ -65,23 +65,30 @@ class MainActivity : ComponentActivity() {
         getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_AGREED, false)
 
     /**
-     * Health Connect state after revokeAllPermissions() is stale in
-     * both directions (Google-documented: not reflected without an
-     * app restart): getGrantedPermissions() and the Health Connect
-     * UI can keep saying "granted" while insertRecords already
-     * throws SecurityException — observed on device 2026-12-19
-     * after an in-app Remove. So a successful in-app revoke, or a
-     * SecurityException from a write/delete, sets a local marker;
-     * until a fresh system grant clears it, the app treats the
-     * permission as not granted (Grant lit, dev Write/Delete grey)
-     * instead of trusting the stale granted list.
+     * Post-revoke zombie state (observed 2026-12-19, v0.3.3/v0.3.4):
+     * after an earlier revokeAllPermissions(), even a fresh grant
+     * through the system screen left insertRecords throwing
+     * SecurityException in the same process, while
+     * getGrantedPermissions() and the Health Connect UI said
+     * granted. Google documents programmatic revocation as taking
+     * effect only on app restart (Android 14+); the running
+     * process keeps the revoked view. Cure is a full app restart,
+     * so: Remove no longer calls revokeAllPermissions() (it opens
+     * Health Connect settings), and a write/delete
+     * SecurityException sets a process-level marker (Grant lit,
+     * dev Write/Delete grey, restart hint shown) that a restart
+     * clears by construction.
      */
-    private fun revokePending(): Boolean =
-        getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_REVOKE_PENDING, false)
+    // Process-level only (v0.3.4): never persisted, so a full app
+    // restart — the documented cure for the post-revoke zombie
+    // state — always starts clean instead of staying greyed.
+    private fun revokePending(): Boolean = revokePendingProcess
 
     private fun setRevokePending(pending: Boolean) {
+        revokePendingProcess = pending
+        // Drop any persisted marker from v0.3.3.
         getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit().putBoolean(KEY_REVOKE_PENDING, pending).apply()
+            .edit().remove(KEY_REVOKE_PENDING).apply()
     }
 
     private suspend fun effectiveWritePermission(): Boolean {
@@ -160,35 +167,16 @@ connect(email.text.toString().trim(), password.text.toString())
             requestPermission.launch(setOf(HealthConnectWriter.WRITE_PERMISSION))
         }
         findViewById<Button>(R.id.btn_revoke).setOnClickListener {
-            lifecycleScope.launch {
-                // revokeAllPermissions is the official API, but Google
-                // warns the change may not be reflected in Health
-                // Connect until the app restarts. Verify by re-reading
-                // the granted set; if it still shows granted, say so
-                // honestly and offer Health Connect settings instead of
-                // pretending removal already took effect.
-                val failure = runCatching { writer.revokePermissions() }.exceptionOrNull()
-                if (failure != null) log("revoke failed: ${failure.javaClass.simpleName}")
-                if (failure == null) setRevokePending(true)
-                val stillGranted = failure != null || writer.hasWritePermission()
-                findViewById<TextView>(R.id.revoke_note)?.visibility =
-                    if (stillGranted) View.VISIBLE else View.GONE
-                findViewById<Button>(R.id.btn_hc_settings)?.visibility =
-                    if (stillGranted) View.VISIBLE else View.GONE
-                refreshStatus()
-            }
+            // Do NOT call revokeAllPermissions(): on Android 14+ it
+            // only takes effect on app restart and left this app in
+            // a zombie state (fresh grant, writes still refused).
+            // Google's own guidance: send users to Health Connect
+            // settings to revoke there.
+            findViewById<TextView>(R.id.revoke_note)?.visibility = View.VISIBLE
+            openHealthConnectSettings()
         }
         findViewById<Button>(R.id.btn_hc_settings).setOnClickListener {
-            runCatching {
-                startActivity(Intent("android.health.connect.action.HEALTH_HOME_SETTINGS"))
-            }.onFailure {
-                startActivity(
-                    Intent(
-                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                        Uri.fromParts("package", packageName, null),
-                    ),
-                )
-            }
+            openHealthConnectSettings()
         }
         // Each optional permission opens its own most-direct system
         // entry (see SettingsIntents); App info is only the fallback
@@ -253,6 +241,19 @@ connect(email.text.toString().trim(), password.text.toString())
                 status.text = getString(R.string.connect_failed, code)
             }
             refreshStatus()
+        }
+    }
+
+    private fun openHealthConnectSettings() {
+        runCatching {
+            startActivity(Intent("android.health.connect.action.HEALTH_HOME_SETTINGS"))
+        }.onFailure {
+            startActivity(
+                Intent(
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.fromParts("package", packageName, null),
+                ),
+            )
         }
     }
 
@@ -356,7 +357,8 @@ connect(email.text.toString().trim(), password.text.toString())
         fun devFailure(e: Throwable) {
             // One line: reason + error code (exception type).
             if (e is SecurityException) setRevokePending(true)
-            report(getString(R.string.dev_failed, "${e.javaClass.simpleName}: ${e.message}"))
+            val hint = if (e is SecurityException) " " + getString(R.string.dev_restart_hint) else ""
+            report(getString(R.string.dev_failed, "${e.javaClass.simpleName}: ${e.message}") + hint)
             refreshDevGate()
             refreshStatus()
         }
@@ -418,7 +420,8 @@ connect(email.text.toString().trim(), password.text.toString())
         private const val TAG = "LibreBridge"
         private const val PREFS = "librebridge"
         private const val KEY_AGREED = "pathway_agreed"
-        private const val KEY_REVOKE_PENDING = "hc_revoke_pending"
+        private const val KEY_REVOKE_PENDING = "hc_revoke_pending" // v0.3.3 legacy, cleared on use
+        @Volatile private var revokePendingProcess = false
         private const val DEV_MENU_TAPS = 7
         private const val DEV_PREVIEW_COUNT = 4
         private const val LEGACY_SYNTHETIC_PREFIX = "synthetic"

@@ -41,7 +41,7 @@
     <string name="status_not_granted">写入权限：尚未授予</string>
     <string name="btn_grant">授予写入权限</string>
     <string name="btn_revoke">移除权限</string>
-    <string name="revoke_note">已请求移除。Health Connect 可能要等本 app 重启后才显示变化——想立刻移除，请用下面的 Health Connect 设置（App permissions → LibreBridge → 关闭 Blood glucose）。</string>
+    <string name="revoke_note">请在 Health Connect 设置里移除：App permissions → LibreBridge → 关闭 Blood glucose。（LibreBridge 不自行撤销——那样可能让权限卡住、要重启 app 才恢复。）</string>
     <string name="btn_hc_settings">打开 Health Connect 设置</string>
 
     <string name="section_optional">可选权限</string>
@@ -72,6 +72,7 @@
     <string name="dev_imported">已写入 %1$d 条 mock 记录。本 app 读不回 Health Connect，请手动检查：设置 → Health Connect → 血糖 → LibreBridge。</string>
     <string name="dev_deleted_mock">Mock 记录已删除，未触碰真实记录。</string>
     <string name="dev_deleted_legacy">v0.1 合成记录已删除。</string>
+    <string name="dev_restart_hint">权限显示已授予但 Health Connect 拒绝写入——请完全关闭并重开 LibreBridge 后再试。</string>
     <string name="dev_failed">失败：%1$s</string>
     <string name="btn_open_health_connect">打开 Health Connect 检查</string>
 
