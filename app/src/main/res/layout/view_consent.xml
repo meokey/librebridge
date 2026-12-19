@@ -22,6 +22,13 @@
                 android:layout_height="wrap_content"
                 android:text="@string/consent_title" />
 
+            <ImageView
+                android:layout_width="match_parent"
+                android:layout_height="110dp"
+                android:layout_marginTop="12dp"
+                android:contentDescription="@null"
+                android:src="@drawable/illustration_bridge" />
+
             <TextView
                 android:id="@+id/consent_body"
                 style="@style/Body"

@@ -23,12 +23,12 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0"
       - name: Unit tests, lint, assemble
         run: ./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease --stacktrace
-      - name: Permission audit (write-only, no INTERNET)
+      - name: Permission audit (write-only health + INTERNET, no READ)
         run: |
           APK=$(find app/build/outputs/apk/release -name '*.apk' | head -1)
           "$ANDROID_HOME/build-tools/37.0.0/aapt2" dump permissions "$APK" | tee /tmp/permissions.txt
           grep -q 'android.permission.health.WRITE_BLOOD_GLUCOSE' /tmp/permissions.txt
-          ! grep -q 'android.permission.INTERNET' /tmp/permissions.txt
+          grep -q 'android.permission.INTERNET' /tmp/permissions.txt
           ! grep -qE 'android.permission.health.READ' /tmp/permissions.txt
       - name: Upload release APK (unsigned; signed locally for releases)
         uses: actions/upload-artifact@v4

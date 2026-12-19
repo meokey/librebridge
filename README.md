@@ -6,13 +6,12 @@ least-privilege, no third-party cloud in between.
 把 FreeStyle Libre 血糖数据写入 Android Health Connect——只写、最小权限、
 不经第三方云中转。
 
-> **Status / 状态**: v0.2. Consent gate with a full data-pathway
+> **Status / 状态**: v0.3. Real LibreLinkUp follower connection (email+password once, token cached; password never saved), 15/30/60 min collection into Health Connect, three-section main screen (Connect / Health Connect / Optional permissions), plain-language copy, adaptive icon. Consent gate with a full data-pathway
 > explanation, beautified UI, and a hidden developer menu (tap the
 > version label 7 times) that imports obviously-fake mock data
 > (888/777/666 mg/dL) through the same parse → map → write pipeline
 > real LibreLinkUp data will use — so the app can be reviewed and
-> tested without a LibreLinkUp account. Still no network and no
-> LibreLinkUp connection yet; real polling arrives in a later version.
+> tested without a LibreLinkUp account. INTERNET is declared from v0.3 (required to fetch readings; explained in-app). Health access stays write-only.
 > The v0.1 test settled the architecture: the Muse Health Connect
 > connector has no blood-glucose permission item, so this app is the
 > Health Connect leg of a 2+3 design (see design doc).
@@ -20,7 +19,7 @@ least-privilege, no third-party cloud in between.
 > v0.2：同意门 + 完整数据通路说明、界面美化、隐藏开发者菜单（版本处
 > 连点 7 次）导入一眼假 mock 数据（888/777/666 mg/dL），走与真实
 > LibreLinkUp 数据相同的解析 → 映射 → 写管线——无账号也可审核测试。
-> 仍无网络、未接 LibreLinkUp，真实轮询在后续版本。v0.1 实测已定
+> v0.3 起声明 INTERNET（获取读数必需，app 内已说明）；健康权限仍只写。v0.1 实测已定
 > 架构：Muse Health Connect 连接器无血糖权限项，本 app 是 2+3 设计
 > 的 Health Connect 腿（见设计文档）。
 
@@ -41,11 +40,13 @@ Connect 这一环，让血糖与其它健康数据并列，也让经授权的家
 
 ## Privacy / 隐私
 
-- Declares exactly one permission: `android.permission.health.WRITE_BLOOD_GLUCOSE`.
-  It cannot read any health data. / 只声明一个权限：写血糖。读不了任何健康数据。
-- Declares **no INTERNET permission** (until a version actually polls)
-  — nothing leaves the device. / 不声明网络权限（直到真正轮询的版本），
-  数据不出手机。
+- Health permission is exactly one: `android.permission.health.WRITE_BLOOD_GLUCOSE`.
+  It cannot read any health data. / 健康权限只有一个：写血糖。读不了任何健康数据。
+- Declares INTERNET (normal permission) to fetch follower readings from
+  Abbott's cloud; readings go cloud → phone → Health Connect, nowhere
+  else. Follower sign-in is keystore-encrypted on-device; password is never saved (token-only).
+  / 声明 INTERNET 从雅培云获取读数；读数只走云→手机→Health Connect。
+  登录信息 keystore 加密存本机；不保存密码（只存令牌）。
 - Mock records are labelled as such (`manufacturer="LibreBridge"`,
   `model="mock"`, `mock:` id prefix), never attributed to a real sensor,
   and deletable without touching real records.
@@ -54,7 +55,7 @@ Connect 这一环，让血糖与其它健康数据并列，也让经授权的家
   records this app wrote can also be deleted.
   / 可随时在 Health Connect 设置里撤销授权并删除本 app 写过的记录。
 
-## Test procedure (v0.2) / 测试步骤
+## Test procedure (v0.3) / 测试步骤
 
 1. Download the APK from [Releases](../../releases) and install it.
    Note: Advanced Protection (account-level, on any signed-in Google
@@ -65,12 +66,21 @@ Connect 这一环，让血糖与其它健康数据并列，也让经授权的家
 2. Open LibreBridge, read the data-pathway explanation, tap
    **I understand — continue**.
    打开 LibreBridge，读数据通路说明，点「我已了解，继续」。
-3. Tap **Grant write permission** and approve in the Health Connect
-   sheet (only "write blood glucose" is requested).
-   点「授予写入权限」，在弹窗中批准（只申请写血糖一项）。
+3. In the Health Connect section tap **Grant write permission** and
+   approve (only "write blood glucose" is requested); the grant button
+   then greys out and **Remove permission** lights up.
+   在 Health Connect 区点「授予写入权限」批准（只申请写血糖）；
+   授予后按钮灰掉、「移除权限」亮起。
+3b. In the Connect section enter the dedicated follower email+password,
+   pick a frequency, tap **Connect**. Optional-permissions section
+   explains battery/background-data/mobile-data with a settings jump.
+   在连接区填专用 follower 邮箱+密码、选频率、点「连接」。可选权限
+   区说明电池/后台数据/移动数据并可跳设置。
 4. Tap the version label 7 times to open the developer menu, then
-   **Import mock data**. 12 records (888/777/666 mg/dL) appear in
-   Health Connect → Blood glucose, attributed to LibreBridge/mock.
+   **Write mock readings** (the menu lists them first, both units).
+   12 records (888/777/666 mg/dL = 49.3/43.1/37.0 mmol/L) appear in
+   Health Connect → Blood glucose, attributed to LibreBridge/mock;
+   the app cannot read them back, check manually.
    版本处连点 7 次打开开发者菜单，点「导入 mock 数据」。Health
    Connect → 血糖 出现 12 条记录（888/777/666 mg/dL），归属
    LibreBridge/mock。
@@ -104,14 +114,15 @@ compileSdk/targetSdk 37（Android 17），minSdk 26。发版签名由 CI secrets
 - v0.1: synthetic-data prototype — verified write-only Health Connect
   access on Android 17; Muse connector has no glucose permission item.
   / 合成数据原型——验证只写 HC；Muse 连接器无血糖权限项。
-- v0.2.1 (this release): edge-to-edge insets + half-screen copy.
-  / insets 修复 + 半屏文案（本版）。
+- v0.3 (this release): real follower connection + scheduled collection,
+  three-section main screen, advisor plain-language copy + icon.
+  / 真实 follower 连接+定时采集、三区主屏、顾问通俗文案+图标（本版）。
+- v0.2.1: edge-to-edge insets + half-screen copy. / insets+半屏文案。
 - v0.2: consent gate + pathway explanation, developer
   menu with mock pipeline import. / 同意门 + 通路说明、开发者菜单
   mock 管线导入。
-- Next: LibreLinkUp follower polling on-device, 15-minute cadence,
-  deterministic `clientRecordId` upserts, CSV backfill for history
-  older than the ~12 h graph window. Server-side archive polling (the
+- Next: CSV backfill for history older than the ~12 h graph window;
+  verify Canadian FactoryTimestamp format on a real account. Server-side archive polling (the
   "+3" leg) is a separate transitional piece, not part of this app.
   / 下一步：手机端 LibreLinkUp follower 轮询、15 分钟节奏、确定性
   ID 覆盖更新、CSV 回填。服务端归档轮询（「+3」腿）是独立的过渡件，

@@ -307,3 +307,62 @@ instrumented test 已评估：模拟器镜像的 Health Connect 与权限弹窗
 
 Official reference / 官方说明: Abbott, "What is the LibreLinkUp App?" — https://www.freestyle.abbott/en-ca/support/what-is-the-librelinkup-app.html
 Abbott, "How LibreLinkUp App Works" — https://www.freestyle.abbott/en-ca/support/how-does-the-librelinkup-app-work.html
+
+## 10. v0.3: real connection, three-section main screen (2026-12-19)
+
+- **Mock "random values" root cause / mock「随机值」根因**: the mock
+  values were always fixed 888/777/666 mg/dL, but Health Connect on a
+  Canadian phone displays mmol/L — 49.3 / 43.1 / 37.0 — which does not
+  look obviously fake. Fix is presentation, not data: the developer
+  menu now lists the exact readings to be written (time + mg/dL +
+  mmol/L), explains it simulates a scheduled collection, and after
+  writing tells the user to check manually (Settings → Health Connect
+  → Blood glucose → LibreBridge) because the app has no read access.
+  值一直是固定 888/777/666 mg/dL，但加拿大手机 HC 以 mmol/L 显示
+  （49.3/43.1/37.0），看不出假。修的是呈现：dev 菜单列出待写入
+  读数（时间+双单位）、说明模拟定时采集、写入后提示手动检查路径
+  （app 无 read 功能）。
+- **No OAuth exists / 无 OAuth**: LibreLinkUp has no OAuth/SSO; the
+  only login is email+password exchanged for a JWT (authTicket,
+  community-observed validity ~6 months). Design: password entered
+  once at connect, token cached encrypted in the keystore; the app
+  never saves the password (owner ruling 2026-12-19: system autofill
+  entry, use-and-discard, token-only storage; on expiry the user
+  reconnects via autofill). No token-paste entry (worse for ordinary
+  users, hard to explain to Play review). The dedicated follower
+  account is low-value and revocable by the wearer anytime; copy says
+  so. / LibreLinkUp 无 OAuth/SSO，唯一登录是邮箱+密码换 JWT
+  （约 6 个月）。密码连接时输入一次、token keystore 加密缓存；不保存密码（Bill 裁定：autofill 输入、用后即弃、只存 token）；autofill 降低摩擦；不做 token 粘贴入口。
+- **Three sections / 三区**: (1) Connect — follower email+password,
+  frequency choice 15/30/60 min (WorkManager periodic, 15 = platform
+  floor), last-collection status. (2) Health Connect — grant button
+  disabled once granted, revoke enabled (revokeAllPermissions), and
+  vice versa. (3) Optional permissions — unrestricted battery,
+  background data, unrestricted mobile data (Data Saver exemption),
+  each with why / what happens without, plus a jump to App info
+  settings (no direct deep link exists to the sub-pages; the path is
+  spelled out). INTERNET is explained as required, not optional:
+  v0.3 declares it because real collection needs it; it is a normal
+  permission granted automatically. Health permission stays
+  write-only; still no READ_*.
+- **Collection / 采集**: Canada endpoint api-ca.libreview.io, follower
+  login + connections + graph, method borrowed from community
+  uploaders (nightscout-librelink-up), no code copied. Token cached
+  and reused until rejected (repeated logins risk lockout); one
+  follower account = one consumer. Writes go through the same
+  GlucosePipeline (libre3: ids, Abbott/FreeStyle Libre 3 attribution,
+  zoneOffset = local − Factory, future/sentinel pre-filtered).
+  Usage: one graph request per run — 96/day at 15 min, 48 at 30,
+  24 at 60; login only on token rejection.
+- **Advisor copy/UI disposition / 顾问文案 disposition** (external
+  advisor, public upstream skill links shared per owner clarification;
+  no internal capability files): consent + section copy rewritten in
+  plain language — adopted (EN+ZH, half-screen kept). Icon concept
+  (teal field, white bridge, amber droplet, safe-zone art) — adopted
+  as adaptive vector icon. Two-phone bridge illustration — adopted on
+  consent screen. Layout advice (single ScrollView, 48dp+ targets,
+  radio frequency row, status under Connect) — adopted; follow-up
+  corrections (IME insets, 16sp body, minHeight not fixed height) —
+  adopted. Switch rows for optional permissions — not adopted: these
+  are system settings the app cannot toggle, so explanation + settings
+  jump is the honest control.

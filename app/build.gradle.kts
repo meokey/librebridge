@@ -24,8 +24,8 @@ android {
         applicationId = "io.github.meokey.librebridge"
         minSdk = 26
         targetSdk = 37
-        versionCode = 3
-        versionName = "0.2.1"
+        versionCode = 4
+        versionName = "0.3.0"
     }
 
     signingConfigs {
@@ -66,6 +66,7 @@ dependencies {
     implementation("androidx.activity:activity-ktx:1.13.1")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.11.0")
     implementation("androidx.health.connect:connect-client:1.1.0")
+    implementation("androidx.work:work-runtime-ktx:2.9.1")
     // org.json ships with Android; compileOnly for the app, real jar for
     // JVM unit tests of the payload pipeline.
     compileOnly("org.json:json:20240303")
