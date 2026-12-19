@@ -52,7 +52,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
-                android:autofillHints="emailAddress"
+                android:autofillHints="username|emailAddress"
+                android:importantForAutofill="yes"
                 android:hint="@string/label_email"
                 android:inputType="textEmailAddress"
                 android:minHeight="52dp" />
@@ -63,6 +64,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
                 android:autofillHints="password"
+                android:importantForAutofill="yes"
                 android:hint="@string/label_password"
                 android:inputType="textPassword"
                 android:minHeight="52dp" />
