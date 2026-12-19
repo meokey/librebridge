@@ -16,6 +16,13 @@ class PermissionButtonsTest {
             MainActivity.permissionButtons(granted = false, available = true),
         )
     }
+    @Test fun staleRevokeMarkerOverridesGrantedList() {
+        // After in-app revoke, getGrantedPermissions can stay stale;
+        // the marker must win so Grant lights and dev buttons grey.
+        assertEquals(false, MainActivity.effectiveGranted(granted = true, revokePending = true))
+        assertEquals(true, MainActivity.effectiveGranted(granted = true, revokePending = false))
+        assertEquals(false, MainActivity.effectiveGranted(granted = false, revokePending = false))
+    }
     @Test fun unavailableGreysBoth() {
         assertEquals(
             MainActivity.PermissionButtons(grantEnabled = false, revokeEnabled = false),

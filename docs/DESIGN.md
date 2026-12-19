@@ -424,3 +424,19 @@ Abbott, "How LibreLinkUp App Works" — https://www.freestyle.abbott/en-ca/suppo
   shows the user's unit first, the other as secondary. 显示跟随
   locale 计量单位（加拿大 mmol/L、美国 mg/dL），假值按用户单位
   生成后换算入包，主显用户单位、副标另一单位。
+- **Stale revoke state / 撤销状态滞后 (v0.3.3)**: after in-app
+  `revokeAllPermissions()`, `getGrantedPermissions()` and the Health
+  Connect UI can keep reporting "granted" while `insertRecords`
+  already throws `SecurityException` (Google-documented: not
+  reflected without an app restart; observed on device 2026-12-19 —
+  status said granted, dev mock write failed, nothing written).
+  Fix: a local `hc_revoke_pending` marker set on in-app revoke or
+  any write/delete `SecurityException`; while set, the app treats
+  the permission as not granted (Grant lit, dev Write/Delete grey)
+  until a fresh system grant clears it. Dev errors are one line:
+  exception type + message. 程序内撤销后 granted 列表与 HC 界面会
+  滞后报已授权、写入却抛 SecurityException；本地标记覆盖滞后
+  状态，重新授权后清除。
+- **Connect / frequency split / 连接与频率拆分 (v0.3.3)**: follower
+  sign-in and collection frequency are separate cards; frequency
+  changes take effect independently, no reconnect needed.
