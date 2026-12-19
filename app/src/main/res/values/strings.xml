@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LibreBridge</string>
+    <string name="status_checking">Checking Health Connect…</string>
+    <string name="btn_grant">Grant write permission</string>
+    <string name="btn_write_synthetic">Write synthetic 3h</string>
+    <string name="btn_delete">Delete my records</string>
+    <string name="privacy_title">Privacy policy</string>
+    <string name="privacy_body">LibreBridge writes blood glucose records to Health Connect on this device only. It declares a single permission: write blood glucose. It cannot read any health data. This version has no network access, no accounts, and no analytics; nothing leaves the device. Records this app wrote can be deleted in the app (\"Delete my records\") or in Health Connect settings, where access can also be revoked at any time.</string>
+</resources>
