@@ -39,11 +39,10 @@ class PollWorker(context: Context, params: WorkerParameters) :
             PollStatus.record(applicationContext, ok = true, count = written, error = null)
             Result.success()
         } catch (e: SecurityException) {
-            // Granted list was stale (post-revoke); platform says no.
-            // Mark it so the UI stops claiming granted, and do not
-            // retry: only a fresh user grant fixes this.
-            applicationContext.getSharedPreferences("librebridge", Context.MODE_PRIVATE)
-                .edit().putBoolean("hc_revoke_pending", true).apply()
+            // Platform refused despite the granted list (post-revoke
+            // zombie state). Do not retry and do not persist a
+            // marker: a full app restart is the cure, and the UI
+            // marker is process-level by design (v0.3.4).
             PollStatus.record(applicationContext, ok = false, count = 0, error = "health-connect")
             Result.success()
         } catch (e: LibreLinkUpClient.AuthException) {

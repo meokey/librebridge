@@ -424,19 +424,26 @@ Abbott, "How LibreLinkUp App Works" — https://www.freestyle.abbott/en-ca/suppo
   shows the user's unit first, the other as secondary. 显示跟随
   locale 计量单位（加拿大 mmol/L、美国 mg/dL），假值按用户单位
   生成后换算入包，主显用户单位、副标另一单位。
-- **Stale revoke state / 撤销状态滞后 (v0.3.3)**: after in-app
-  `revokeAllPermissions()`, `getGrantedPermissions()` and the Health
-  Connect UI can keep reporting "granted" while `insertRecords`
-  already throws `SecurityException` (Google-documented: not
-  reflected without an app restart; observed on device 2026-12-19 —
-  status said granted, dev mock write failed, nothing written).
-  Fix: a local `hc_revoke_pending` marker set on in-app revoke or
-  any write/delete `SecurityException`; while set, the app treats
-  the permission as not granted (Grant lit, dev Write/Delete grey)
-  until a fresh system grant clears it. Dev errors are one line:
-  exception type + message. 程序内撤销后 granted 列表与 HC 界面会
-  滞后报已授权、写入却抛 SecurityException；本地标记覆盖滞后
-  状态，重新授权后清除。
+- **Stale revoke state / 撤销状态滞后 (v0.3.3, corrected v0.3.4)**:
+  v0.3.3 hypothesised the granted list merely lagged after in-app
+  `revokeAllPermissions()`. Device retest 2026-12-19 disproved it:
+  starting not-granted, a fresh grant through the system screen
+  showed granted (app + Health Connect UI), yet `insertRecords`
+  still threw `SecurityException` and nothing was written. Root
+  cause: on Android 14+ programmatic revocation takes effect only
+  on app restart (Google-documented), and the earlier in-app
+  revoke left the package/process in a zombie state where the
+  running process keeps the revoked view even after re-grant.
+  v0.3.4 fix: Remove no longer calls `revokeAllPermissions()` —
+  it opens Health Connect settings (Google's recommended route);
+  the stale marker is process-level only (never persisted, so a
+  full restart — the documented cure — starts clean; v0.3.3's
+  persisted marker is cleared); a write/delete
+  `SecurityException` shows a one-line "fully close and reopen"
+  hint. v0.3.3 假设 granted 列表只是滞后，被实测推翻：fresh
+  grant 后同进程写入仍被拒。真因是 Android 14+ 程序化撤销只在
+  app 重启后生效、旧撤销把进程留在僵尸状态。v0.3.4：Remove 改
+  跳 HC 设置、标记改进程级、被拒时一行提示完全关闭重开。
 - **Connect / frequency split / 连接与频率拆分 (v0.3.3)**: follower
   sign-in and collection frequency are separate cards; frequency
   changes take effect independently, no reconnect needed.

@@ -42,11 +42,11 @@ class HealthConnectWriter(context: Context) {
         return c.permissionController.getGrantedPermissions().contains(WRITE_PERMISSION)
     }
 
-    /** Revokes this app's Health Connect permissions (write-only here). */
-    suspend fun revokePermissions() {
-        val c = checkNotNull(client) { "Health Connect is not available" }
-        c.permissionController.revokeAllPermissions()
-    }
+    // No programmatic revoke: revokeAllPermissions() only takes
+    // effect on app restart (Android 14+) and left the app in a
+    // zombie state where a fresh grant still could not write
+    // (observed 2026-12-19). Removal goes through Health Connect
+    // settings, per Google's guidance.
 
     /** Writes points in batches of at most 1000; returns records written. */
     suspend fun write(points: List<GlucosePipeline.MappedPoint>): Int {
