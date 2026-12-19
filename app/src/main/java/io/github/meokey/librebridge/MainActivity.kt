@@ -27,7 +27,7 @@ import kotlinx.coroutines.withContext
 /**
  * Single-activity plain-Views UI. First run shows the plain-language
  * pathway explanation and requires explicit agreement. Main screen has
- * three sections: Connect (follower sign-in + collection frequency),
+ * four sections: Connect (follower sign-in), Collection frequency,
  * Health Connect (grant/revoke write permission), Optional permissions
  * (battery / background data / mobile data / internet explanations with
  * a jump to system settings). Tapping the version label 7 times opens
@@ -40,7 +40,10 @@ class MainActivity : ComponentActivity() {
     private var versionTaps = 0
 
     private val requestPermission =
-        registerForActivityResult(PermissionController.createRequestPermissionResultContract()) {
+        registerForActivityResult(PermissionController.createRequestPermissionResultContract()) { granted ->
+            // A fresh grant through the system screen clears any
+            // stale-revoke marker (see effectiveWritePermission).
+            if (HealthConnectWriter.WRITE_PERMISSION in granted) setRevokePending(false)
             refreshStatus()
         }
 
@@ -60,6 +63,33 @@ class MainActivity : ComponentActivity() {
 
     private fun hasAgreed(): Boolean =
         getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_AGREED, false)
+
+    /**
+     * Health Connect state after revokeAllPermissions() is stale in
+     * both directions (Google-documented: not reflected without an
+     * app restart): getGrantedPermissions() and the Health Connect
+     * UI can keep saying "granted" while insertRecords already
+     * throws SecurityException — observed on device 2026-12-19
+     * after an in-app Remove. So a successful in-app revoke, or a
+     * SecurityException from a write/delete, sets a local marker;
+     * until a fresh system grant clears it, the app treats the
+     * permission as not granted (Grant lit, dev Write/Delete grey)
+     * instead of trusting the stale granted list.
+     */
+    private fun revokePending(): Boolean =
+        getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_REVOKE_PENDING, false)
+
+    private fun setRevokePending(pending: Boolean) {
+        getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putBoolean(KEY_REVOKE_PENDING, pending).apply()
+    }
+
+    private suspend fun effectiveWritePermission(): Boolean {
+        if (!writer.isAvailable) return false
+        val granted = writer.hasWritePermission()
+        if (!granted) setRevokePending(false) // platform state caught up
+        return effectiveGranted(granted, revokePending())
+    }
 
     private fun showConsent(firstRun: Boolean) {
         setContentView(R.layout.view_consent)
@@ -139,6 +169,7 @@ connect(email.text.toString().trim(), password.text.toString())
                 // pretending removal already took effect.
                 val failure = runCatching { writer.revokePermissions() }.exceptionOrNull()
                 if (failure != null) log("revoke failed: ${failure.javaClass.simpleName}")
+                if (failure == null) setRevokePending(true)
                 val stillGranted = failure != null || writer.hasWritePermission()
                 findViewById<TextView>(R.id.revoke_note)?.visibility =
                     if (stillGranted) View.VISIBLE else View.GONE
@@ -203,7 +234,7 @@ connect(email.text.toString().trim(), password.text.toString())
                     val points = GlucosePipeline.parseAndMap(
                         payload, GlucosePipeline.Origin.LIBRE, Instant.now(),
                     )
-                    if (writer.isAvailable && writer.hasWritePermission()) {
+                    if (effectiveWritePermission()) {
                         writer.write(points)
                     } else {
                         points.size
@@ -256,7 +287,7 @@ connect(email.text.toString().trim(), password.text.toString())
         }
 
         lifecycleScope.launch {
-            val granted = writer.isAvailable && writer.hasWritePermission()
+            val granted = effectiveWritePermission()
             status.text = when {
                 !writer.isAvailable -> getString(R.string.status_unavailable)
                 granted -> getString(R.string.status_granted)
@@ -309,12 +340,28 @@ connect(email.text.toString().trim(), password.text.toString())
         view.findViewById<TextView>(R.id.dev_mock_list).text =
             getString(R.string.dev_mock_list_title, DEV_PREVIEW_COUNT) + "\n" + preview
 
-        view.findViewById<Button>(R.id.btn_import_mock).setOnClickListener {
+        val writeButton = view.findViewById<Button>(R.id.btn_import_mock)
+        val deleteButton = view.findViewById<Button>(R.id.btn_delete_mock)
+        val legacyButton = view.findViewById<Button>(R.id.btn_delete_legacy)
+        // No write permission -> Write/Delete greyed, no long
+        // technical explanation. Rechecked on open and after ops.
+        fun refreshDevGate() {
             lifecycleScope.launch {
-                if (!writer.hasWritePermission()) {
-                    report(getString(R.string.dev_need_permission))
-                    return@launch
-                }
+                val enabled = effectiveWritePermission()
+                writeButton.isEnabled = enabled
+                deleteButton.isEnabled = enabled
+                legacyButton.isEnabled = enabled
+            }
+        }
+        fun devFailure(e: Throwable) {
+            // One line: reason + error code (exception type).
+            if (e is SecurityException) setRevokePending(true)
+            report(getString(R.string.dev_failed, "${e.javaClass.simpleName}: ${e.message}"))
+            refreshDevGate()
+            refreshStatus()
+        }
+        writeButton.setOnClickListener {
+            lifecycleScope.launch {
                 runCatching {
                     val at = Instant.now()
                     val payload = MockData.buildPayload(at, ZoneId.systemDefault(), Locale.getDefault())
@@ -323,31 +370,32 @@ connect(email.text.toString().trim(), password.text.toString())
                     )
                     writer.write(mockPoints)
                 }.onSuccess { report(getString(R.string.dev_imported, it), verifyInHealthConnect = true) }
-                    .onFailure { report(getString(R.string.dev_failed, it.message)) }
+                    .onFailure { devFailure(it) }
             }
         }
-        view.findViewById<Button>(R.id.btn_delete_mock).setOnClickListener {
-            deleteByPrefix(GlucosePipeline.Origin.MOCK.idPrefix) {
+        deleteButton.setOnClickListener {
+            deleteByPrefix(GlucosePipeline.Origin.MOCK.idPrefix, ::devFailure) {
                 report(getString(R.string.dev_deleted_mock), verifyInHealthConnect = true)
             }
         }
-        view.findViewById<Button>(R.id.btn_delete_legacy).setOnClickListener {
-            deleteByPrefix(LEGACY_SYNTHETIC_PREFIX) {
+        legacyButton.setOnClickListener {
+            deleteByPrefix(LEGACY_SYNTHETIC_PREFIX, ::devFailure) {
                 report(getString(R.string.dev_deleted_legacy), verifyInHealthConnect = true)
             }
         }
+        refreshDevGate()
         AlertDialog.Builder(this, R.style.Theme_LibreBridge_Dialog).setView(view).show()
         log("developer menu opened")
     }
 
-    private fun deleteByPrefix(prefix: String, onDone: () -> Unit) {
+    private fun deleteByPrefix(prefix: String, onFailure: (Throwable) -> Unit, onDone: () -> Unit) {
         lifecycleScope.launch {
             runCatching {
                 writer.deleteByClientIds(
                     GlucosePipeline.deleteIds(prefix, Instant.now().epochSecond),
                 )
             }.onSuccess { onDone() }
-                .onFailure { log("delete $prefix failed: ${it.javaClass.simpleName}") }
+                .onFailure { onFailure(it) }
         }
     }
 
@@ -357,6 +405,10 @@ connect(email.text.toString().trim(), password.text.toString())
 
     companion object {
         /** Granted -> Grant greyed, Remove lit; and vice versa. */
+        /** Stale-revoke marker overrides a stale granted list. */
+        fun effectiveGranted(granted: Boolean, revokePending: Boolean): Boolean =
+            granted && !revokePending
+
         fun permissionButtons(granted: Boolean, available: Boolean): PermissionButtons =
             PermissionButtons(
                 grantEnabled = available && !granted,
@@ -366,6 +418,7 @@ connect(email.text.toString().trim(), password.text.toString())
         private const val TAG = "LibreBridge"
         private const val PREFS = "librebridge"
         private const val KEY_AGREED = "pathway_agreed"
+        private const val KEY_REVOKE_PENDING = "hc_revoke_pending"
         private const val DEV_MENU_TAPS = 7
         private const val DEV_PREVIEW_COUNT = 4
         private const val LEGACY_SYNTHETIC_PREFIX = "synthetic"

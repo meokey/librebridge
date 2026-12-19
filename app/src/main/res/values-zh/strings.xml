@@ -19,6 +19,7 @@
     <string name="label_password">密码</string>
     <string name="btn_connect">连接</string>
     <string name="btn_disconnect">断开连接</string>
+    <string name="section_frequency">采集频率</string>
     <string name="frequency_label">每隔多久获取一次新读数</string>
     <string name="frequency_15">15 分钟</string>
     <string name="frequency_30">30 分钟</string>
@@ -73,7 +74,6 @@
     <string name="dev_deleted_legacy">v0.1 合成记录已删除。</string>
     <string name="dev_failed">失败：%1$s</string>
     <string name="btn_open_health_connect">打开 Health Connect 检查</string>
-    <string name="dev_need_permission">请先授予 Health Connect 写入权限。</string>
 
     <string name="privacy_title">隐私政策</string>
     <string name="privacy_body">LibreBridge 只把血糖记录写进这台设备的 Health Connect，从不读取健康数据。无开发者服务器、无分析、无广告：读数从雅培云端（经佩戴者邀请的 LibreLinkUp 关注者账号）到这台手机再到 Health Connect，不去别处。关注者登录信息用本机 keystore 的密钥加密，永不离开手机。记录可在 Health Connect 设置里删除、权限可随时撤销。完整通路见 app 内「如何工作与你的数据」。</string>

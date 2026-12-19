@@ -38,6 +38,14 @@ class PollWorker(context: Context, params: WorkerParameters) :
             val written = writer.write(points)
             PollStatus.record(applicationContext, ok = true, count = written, error = null)
             Result.success()
+        } catch (e: SecurityException) {
+            // Granted list was stale (post-revoke); platform says no.
+            // Mark it so the UI stops claiming granted, and do not
+            // retry: only a fresh user grant fixes this.
+            applicationContext.getSharedPreferences("librebridge", Context.MODE_PRIVATE)
+                .edit().putBoolean("hc_revoke_pending", true).apply()
+            PollStatus.record(applicationContext, ok = false, count = 0, error = "health-connect")
+            Result.success()
         } catch (e: LibreLinkUpClient.AuthException) {
             PollStatus.record(applicationContext, ok = false, count = 0, error = "auth")
             Result.success() // bad sign-in: wait for the user, do not hammer login

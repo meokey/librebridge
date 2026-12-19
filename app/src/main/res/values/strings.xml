@@ -21,6 +21,7 @@
     <string name="label_password">Password</string>
     <string name="btn_connect">Connect</string>
     <string name="btn_disconnect">Disconnect</string>
+    <string name="section_frequency">Collection frequency</string>
     <string name="frequency_label">Check for new readings every</string>
     <string name="frequency_15">15 min</string>
     <string name="frequency_30">30 min</string>
@@ -78,7 +79,6 @@
     <string name="dev_deleted_legacy">v0.1 synthetic records deleted.</string>
     <string name="dev_failed">Failed: %1$s</string>
     <string name="btn_open_health_connect">Open Health Connect to check</string>
-    <string name="dev_need_permission">Grant the Health Connect write permission first.</string>
 
     <string name="privacy_title">Privacy policy</string>
     <string name="privacy_body">LibreBridge writes blood glucose records to Health Connect on this device only. It never reads health data. No developer server, analytics, or ads: readings move from Abbott\'s cloud (via a LibreLinkUp follower account the wearer invited) to this phone to Health Connect, and nowhere else. The follower sign-in is encrypted with a key in this phone\'s keystore and never leaves the phone. Records can be deleted and access revoked in Health Connect settings. See \"How it works &amp; your data\" in the app for the full pathway.</string>
