@@ -15,10 +15,10 @@
     <string name="btn_agree">I understand — continue</string>
     <string name="btn_decline">Not now</string>
     <string name="btn_back">Back</string>
-    <string name="consent_body">Why: the Libre app doesn't sync glucose to Health Connect. LibreBridge bridges that one gap.\n\nPathway:\nLibre 3 sensor → official Libre app → Abbott cloud → LibreLinkUp follower share → this app, signed in as a dedicated follower the wearer invited → Health Connect on this phone.\n\nWhat it doesn't do:\n• Read Health Connect — write blood glucose is its only permission.\n• Send data to any developer server; no analytics, no ads.\n• Upload your follower sign-in — it stays in this phone's keystore.\n• Give alarms or medical advice — the official app stays in charge.\n\nStop anytime: revoke the follower invite, revoke the write permission, or delete the records in Health Connect.\n\nContinuing means you agree to use LibreBridge on this basis.</string>
+    <string name="consent_body">Why: the Libre app doesn\'t sync glucose to Health Connect. LibreBridge bridges that one gap.\n\nPathway:\nLibre 3 sensor → official Libre app → Abbott cloud → LibreLinkUp follower share → this app, signed in as a dedicated follower the wearer invited → Health Connect on this phone.\n\nWhat it doesn\'t do:\n• Read Health Connect — write blood glucose is its only permission.\n• Send data to any developer server; no analytics, no ads.\n• Upload your follower sign-in — it stays in this phone\'s keystore.\n• Give alarms or medical advice — the official app stays in charge.\n\nStop anytime: revoke the follower invite, revoke the write permission, or delete the records in Health Connect.\n\nContinuing means you agree to use LibreBridge on this basis.</string>
 
     <string name="dev_title">Developer menu</string>
-    <string name="dev_body">For review/testing without a LibreLinkUp account: import a mock payload (real packet structure, values 888/777/666 mg/dL — obviously fake, within Health Connect's 900 limit) through the same pipeline real data uses. Mock ids carry a distinct prefix, so deleting them never touches real records.</string>
+    <string name="dev_body">For review/testing without a LibreLinkUp account: import a mock payload (real packet structure, values 888/777/666 mg/dL — obviously fake, within Health Connect\'s 900 limit) through the same pipeline real data uses. Mock ids carry a distinct prefix, so deleting them never touches real records.</string>
     <string name="btn_import_mock">Import mock data</string>
     <string name="btn_delete_mock">Delete mock data</string>
     <string name="btn_delete_legacy">Delete v0.1 synthetic data</string>
@@ -29,5 +29,6 @@
     <string name="dev_need_permission">Grant the Health Connect write permission first.</string>
 
     <string name="privacy_title">Privacy policy</string>
-    <string name="privacy_body">LibreBridge writes blood glucose records to Health Connect on this device only. Its single permission is write blood glucose; it cannot read health data. No developer server, analytics, or ads: readings move from Abbott's cloud (via a LibreLinkUp follower account the wearer invited) to this phone to Health Connect, and nowhere else. The follower sign-in stays in this phone's keystore. Records can be deleted and access revoked in Health Connect settings. See \"About &amp; data pathway\" in the app for the full pathway.</string>
+    <string name="privacy_body">LibreBridge writes blood glucose records to Health Connect on this device only. Its single permission is write blood glucose; it cannot read health data. No developer server, analytics, or ads: readings move from Abbott\'s cloud (via a LibreLinkUp follower account the wearer invited) to this phone to Health Connect, and nowhere else. The follower sign-in stays in this phone\'s keystore. Records can be deleted and access revoked in Health Connect settings. See \"About &amp; data pathway\" in the app for the full pathway.</string>
+    <string name="consent_official_link">Official LibreLinkUp explanation (Abbott) ↗</string>
 </resources>

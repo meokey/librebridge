@@ -304,3 +304,5 @@ instrumented test 已评估：模拟器镜像的 Health Connect 与权限弹窗
   **v0.2.1 版面**：targetSdk 37 默认 edge-to-edge，各界面根布局
   按 system-bar insets 加 padding，内容不被状态栏/导航按钮遮挡；
   说明文案控制在约半屏：为什么做、一条通路链、不做的事、停用开关。
+
+Official reference / 官方说明: Abbott, "What is the LibreLinkUp App?" — https://www.freestyle.abbott/en-ca/support/what-is-the-librelinkup-app.html

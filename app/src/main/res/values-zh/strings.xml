@@ -30,4 +30,5 @@
 
     <string name="privacy_title">隐私政策</string>
     <string name="privacy_body">LibreBridge 只把血糖记录写进这台设备的 Health Connect。它唯一的权限是写血糖，读不了任何健康数据。无开发者服务器、无分析、无广告：读数从 Abbott 云（经佩戴者邀请的 LibreLinkUp follower 账号）到这台手机再到 Health Connect，不去别处。Follower 登录信息只存这台手机的 keystore。记录可在 Health Connect 设置里删除、权限可随时撤销。完整通路见 app 内「关于与数据通路」。</string>
+    <string name="consent_official_link">Abbott 官方 LibreLinkUp 说明 ↗</string>
 </resources>

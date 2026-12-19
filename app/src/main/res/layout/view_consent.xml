@@ -28,6 +28,15 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp" />
+            <TextView
+                android:id="@+id/consent_link"
+                style="@style/Body"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:paddingVertical="8dp"
+                android:text="@string/consent_official_link"
+                android:textColor="@color/primary_dark" />
         </LinearLayout>
     </ScrollView>
 
