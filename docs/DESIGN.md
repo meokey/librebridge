@@ -375,3 +375,52 @@ Abbott, "How LibreLinkUp App Works" — https://www.freestyle.abbott/en-ca/suppo
   adopted. Switch rows for optional permissions — not adopted: these
   are system settings the app cannot toggle, so explanation + settings
   jump is the honest control.
+
+## 11. v0.3.2: direct settings entries, required badge, pathway chain (2026-12-19)
+
+- **Optional-permission buttons / 可选权限直达**：each item opens its
+  own most-direct system entry; App info is only a fallback.
+  Background data and unrestricted mobile data use the official
+  `ACTION_IGNORE_BACKGROUND_DATA_RESTRICTIONS_SETTINGS` with a
+  `package:` URI, landing on this app's data-usage page where both
+  toggles live. Battery deliberately does **not** use the one-tap
+  `ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` dialog: it requires
+  declaring `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, which Google Play
+  restricts to apps whose core function breaks under Doze. Collection
+  here is delayed by Doze, not broken (WorkManager + overlap window),
+  so claiming the exemption would risk review rejection; instead the
+  button opens `ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS` (the
+  list, no permission) and the copy says to find LibreBridge and
+  choose Unrestricted. 电池项不用一键豁免弹窗：该权限 Play 受限
+  （Doze 须破坏核心功能才许），本 app 只是延迟不算破坏，声明它
+  有审核风险；改跳电池优化列表页并说明找 LibreBridge 选不受限制。
+- **Internet = Required / 互联网必需徽章**：amber lock badge next to
+  the Internet title, visually distinct from the three optional
+  items; copy unchanged (normal permission, granted automatically).
+- **Illustration & trademarks / 插图与商标**：the two-phone boxes are
+  replaced by a self-drawn chain — sensor patch → phone → cloud →
+  phone → heart/chart — with text labels (Sensor / Libre app /
+  Abbott cloud / LibreLinkUp / Health Connect). Conclusion: do not
+  embed Abbott or Google logo artwork. Nominative text mention of
+  LibreLinkUp / Health Connect is fine; embedding their brand marks
+  in our UI risks trademark misuse and Play impersonation-policy
+  flags, for zero functional gain. 结论：不嵌入雅培/Google 商标
+  logo；文字提及（nominative）可以，logo 嵌入有商标与 Play 冒充
+  政策风险。Consent copy shortened again; the screen aims to fit
+  one screen with scrolling as fallback.
+- **Dev-menu verification / dev 菜单验证**：after writing or deleting
+  mock records, an "Open Health Connect to check" button appears,
+  using the official `getHealthConnectManageDataIntent` (fallback:
+  Health Connect home). No public deep link reaches the
+  Blood glucose → LibreBridge entries page, so the status text keeps
+  the manual path. 写/删 mock 后出现一键打开 Health Connect 按钮
+  （官方 manage-data intent，兜底 HC 主页）；无公开直达血糖条目页
+  的深链，状态文字保留手动路径。
+- **Mock units / mock 单位**：display follows the locale measurement
+  system (no permission): Canada/most regions mmol/L, US mg/dL.
+  Fake pattern is generated in the user's unit — 49.9/44.4/39.9
+  mmol/L or 888/777/666 mg/dL — converted to mg/dL for the payload;
+  99 mmol/L / 999 mg/dL would exceed the Health Connect cap. Dev list
+  shows the user's unit first, the other as secondary. 显示跟随
+  locale 计量单位（加拿大 mmol/L、美国 mg/dL），假值按用户单位
+  生成后换算入包，主显用户单位、副标另一单位。

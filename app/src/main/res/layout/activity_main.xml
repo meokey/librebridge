@@ -265,6 +265,18 @@
                 android:layout_marginTop="4dp"
                 android:text="@string/opt_battery_body" />
 
+            <Button
+                android:id="@+id/btn_opt_battery"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/btn_secondary"
+                android:minHeight="48dp"
+                android:text="@string/btn_open_this_setting"
+                android:textAllCaps="false"
+                android:textColor="@color/btn_secondary_text"
+                android:textSize="15sp" />
+
             <TextView
                 style="@style/OptionTitle"
                 android:layout_width="match_parent"
@@ -278,6 +290,18 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="@string/opt_background_body" />
+
+            <Button
+                android:id="@+id/btn_opt_background"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/btn_secondary"
+                android:minHeight="48dp"
+                android:text="@string/btn_open_this_setting"
+                android:textAllCaps="false"
+                android:textColor="@color/btn_secondary_text"
+                android:textSize="15sp" />
 
             <TextView
                 style="@style/OptionTitle"
@@ -293,12 +317,44 @@
                 android:layout_marginTop="4dp"
                 android:text="@string/opt_mobile_body" />
 
-            <TextView
-                style="@style/OptionTitle"
+            <Button
+                android:id="@+id/btn_opt_mobile"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:text="@string/opt_internet_title" />
+                android:layout_marginTop="8dp"
+                android:background="@drawable/btn_secondary"
+                android:minHeight="48dp"
+                android:text="@string/btn_open_this_setting"
+                android:textAllCaps="false"
+                android:textColor="@color/btn_secondary_text"
+                android:textSize="15sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    style="@style/OptionTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/opt_internet_title" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:background="@drawable/badge_required"
+                    android:drawableStart="@drawable/ic_lock"
+                    android:drawablePadding="5dp"
+                    android:gravity="center_vertical"
+                    android:text="@string/badge_required"
+                    android:textColor="#92400E"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
 
             <TextView
                 style="@style/Body"
@@ -306,18 +362,6 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="@string/opt_internet_body" />
-
-            <Button
-                android:id="@+id/btn_app_settings"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:background="@drawable/btn_secondary"
-                android:minHeight="52dp"
-                android:text="@string/btn_open_settings"
-                android:textAllCaps="false"
-                android:textColor="@color/btn_secondary_text"
-                android:textSize="16sp" />
 
             <TextView
                 style="@style/Subtitle"

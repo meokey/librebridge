@@ -6,7 +6,7 @@
     <string name="btn_about">如何工作与你的数据</string>
 
     <string name="consent_title">LibreBridge 能帮你什么</string>
-    <string name="consent_body">官方 FreeStyle Libre 应用不会把血糖读数同步到 Health Connect。LibreBridge 只补这一个缺口。\n\n如何工作：传感器把读数发给官方 Libre 应用，再上传到雅培云端。你邀请一个单独的 LibreLinkUp 关注者账号，LibreBridge 以该关注者身份登录，把共享的读数复制到本手机的 Health Connect。数据不会发往别处，关注者的登录信息也只保存在本机。\n\n它只向 Health Connect 写入血糖记录，从不读取你的健康数据。它不发出警报，也不提供医疗建议；一切仍以官方 Libre 应用为准。\n\n你随时可以停止：撤销关注者邀请、移除写入权限，或在 Health Connect 中删除记录。\n\n继续即表示你同意按以上方式使用 LibreBridge。</string>
+    <string name="consent_body">官方 Libre 应用不会把读数同步到 Health Connect，LibreBridge 只补这一个缺口。\n\n你邀请一个单独的 LibreLinkUp 关注者账号，LibreBridge 以该关注者身份登录，把共享读数复制到本手机的 Health Connect，不去别处。\n\n它只写入血糖、从不读取健康数据，不发警报、不给医疗建议。随时可停：撤销关注者邀请、移除写入权限，或删除记录。\n\n继续即表示你同意按以上方式使用。</string>
     <string name="consent_official_link">什么是 LibreLinkUp？（雅培官方）↗</string>
     <string name="consent_official_link2">LibreLinkUp 如何工作（雅培官方）↗</string>
     <string name="btn_agree">我已了解，继续</string>
@@ -53,11 +53,17 @@
     <string name="opt_mobile_body">为什么：流量节省开启时也能获取。否则用移动数据时可能暂停，等 Wi-Fi 才继续。每次获取流量很小（几 KB）。</string>
     <string name="opt_internet_title">互联网</string>
     <string name="opt_internet_body">用于从雅培云端获取读数——这一项不是可选的，Android 会自动授予。没有网络时不会收集任何数据。</string>
-    <string name="btn_open_settings">打开设置</string>
-    <string name="opt_settings_hint">在设置里：应用信息 → 移动数据和 Wi-Fi（后台数据/不受限制），以及应用电池用量 → 不受限制。</string>
+    <string name="btn_open_this_setting">打开这项设置</string>
+    <string name="badge_required">必需</string>
+    <string name="flow_sensor">传感器</string>
+    <string name="flow_libre_app">Libre 应用</string>
+    <string name="flow_cloud">雅培云端</string>
+    <string name="flow_linkup">LibreLinkUp</string>
+    <string name="flow_health">Health Connect</string>
+    <string name="opt_settings_hint">每个按钮直达各自的设置。电池按钮打开优化列表——找到 LibreBridge 选「不受限制」。按钮打不开时走应用信息 → 移动数据和 Wi-Fi / 应用电池用量。</string>
 
     <string name="dev_title">开发者菜单</string>
-    <string name="dev_body">供无 LibreLinkUp 账号时审核/测试。这里模拟一次定时采集：下面这些 mock 读数（与真实数据同结构，值 888/777/666 mg/dL，一眼假）会经与真实数据相同的管线写入 Health Connect。注意：Health Connect 可能以 mmol/L 显示（49.3 / 43.1 / 37.0）。Mock 记录带独立 ID 前缀，删除绝不碰真实记录。</string>
+    <string name="dev_body">供无 LibreLinkUp 账号时审核/测试。这里模拟一次定时采集：下面这些 mock 读数（与真实数据同结构，按你的计量单位一眼假——49.9/44.4/39.9 mmol/L 或 888/777/666 mg/dL）会经与真实数据相同的管线写入 Health Connect。Mock 记录带独立 ID 前缀，删除绝不碰真实记录。</string>
     <string name="dev_mock_list_title">待写入的 mock 读数（12 条中的最近 %1$d 条）：</string>
     <string name="btn_import_mock">写入 mock 读数</string>
     <string name="btn_delete_mock">删除 mock 读数</string>
@@ -66,6 +72,7 @@
     <string name="dev_deleted_mock">Mock 记录已删除，未触碰真实记录。</string>
     <string name="dev_deleted_legacy">v0.1 合成记录已删除。</string>
     <string name="dev_failed">失败：%1$s</string>
+    <string name="btn_open_health_connect">打开 Health Connect 检查</string>
     <string name="dev_need_permission">请先授予 Health Connect 写入权限。</string>
 
     <string name="privacy_title">隐私政策</string>

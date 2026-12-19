@@ -6,7 +6,7 @@ least-privilege, no third-party cloud in between.
 把 FreeStyle Libre 血糖数据写入 Android Health Connect——只写、最小权限、
 不经第三方云中转。
 
-> **Status / 状态**: v0.3. Real LibreLinkUp follower connection (email+password once, token cached; password never saved), 15/30/60 min collection into Health Connect, three-section main screen (Connect / Health Connect / Optional permissions), plain-language copy, adaptive icon. Consent gate with a full data-pathway
+> **Status / 状态**: v0.3.2 (direct per-permission settings entries, Required badge on Internet, self-drawn pathway-chain illustration, dev-menu one-tap Health Connect check). v0.3: Real LibreLinkUp follower connection (email+password once, token cached; password never saved), 15/30/60 min collection into Health Connect, three-section main screen (Connect / Health Connect / Optional permissions), plain-language copy, adaptive icon. Consent gate with a full data-pathway
 > explanation, beautified UI, and a hidden developer menu (tap the
 > version label 7 times) that imports obviously-fake mock data
 > (888/777/666 mg/dL) through the same parse → map → write pipeline
