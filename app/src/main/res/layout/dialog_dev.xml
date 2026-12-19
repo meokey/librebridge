@@ -1,7 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:background="@color/card"
+    android:fillViewport="true">
+
+<LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@color/card"
     android:orientation="vertical"
     android:padding="24dp">
 
@@ -35,7 +42,7 @@
         android:background="@drawable/btn_primary"
         android:text="@string/btn_import_mock"
         android:textAllCaps="false"
-        android:textColor="#FFFFFF"
+        android:textColor="@color/btn_primary_text"
         android:textSize="16sp" />
 
     <Button
@@ -46,7 +53,7 @@
         android:background="@drawable/btn_secondary"
         android:text="@string/btn_delete_mock"
         android:textAllCaps="false"
-        android:textColor="@color/primary_dark"
+        android:textColor="@color/btn_secondary_text"
         android:textSize="16sp" />
 
     <Button
@@ -57,7 +64,7 @@
         android:background="@drawable/btn_secondary"
         android:text="@string/btn_delete_legacy"
         android:textAllCaps="false"
-        android:textColor="@color/primary_dark"
+        android:textColor="@color/btn_secondary_text"
         android:textSize="16sp" />
 
     <TextView
@@ -67,3 +74,4 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp" />
 </LinearLayout>
+</ScrollView>

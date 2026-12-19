@@ -337,7 +337,16 @@ Abbott, "How LibreLinkUp App Works" — https://www.freestyle.abbott/en-ca/suppo
   frequency choice 15/30/60 min (WorkManager periodic, 15 = platform
   floor), last-collection status. (2) Health Connect — grant button
   disabled once granted, revoke enabled (revokeAllPermissions), and
-  vice versa. (3) Optional permissions — unrestricted battery,
+  vice versa. v0.3.1 field fixes: the app theme is explicitly Light
+  (the dark Material parent made EditText/RadioButton text white on
+  white cards; inputs/radios now also carry explicit colours), button
+  selectors have real disabled states (a disabled Grant previously
+  still looked bright), and the dev dialog uses an opaque light
+  theme with scrollable content. Programmatic revoke is verified by
+  re-reading the granted set: Google warns the change may not be
+  reflected in Health Connect until the app restarts, so if it still
+  shows granted the UI says so and offers Health Connect settings
+  instead of pretending removal took effect. (3) Optional permissions — unrestricted battery,
   background data, unrestricted mobile data (Data Saver exemption),
   each with why / what happens without, plus a jump to App info
   settings (no direct deep link exists to the sub-pages; the path is

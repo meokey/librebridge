@@ -43,6 +43,8 @@
     <string name="status_not_granted">Write permission: not granted yet</string>
     <string name="btn_grant">Grant write permission</string>
     <string name="btn_revoke">Remove permission</string>
+    <string name="revoke_note">Removal requested. Health Connect may not show the change until this app is restarted — to remove it right away, use Health Connect settings below (App permissions → LibreBridge → turn off Blood glucose).</string>
+    <string name="btn_hc_settings">Open Health Connect settings</string>
 
     <!-- Section 3: optional permissions -->
     <string name="section_optional">Optional permissions</string>

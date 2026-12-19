@@ -131,9 +131,32 @@ connect(email.text.toString().trim(), password.text.toString())
         }
         findViewById<Button>(R.id.btn_revoke).setOnClickListener {
             lifecycleScope.launch {
-                runCatching { writer.revokePermissions() }
-                    .onFailure { log("revoke failed: ${it.javaClass.simpleName}") }
+                // revokeAllPermissions is the official API, but Google
+                // warns the change may not be reflected in Health
+                // Connect until the app restarts. Verify by re-reading
+                // the granted set; if it still shows granted, say so
+                // honestly and offer Health Connect settings instead of
+                // pretending removal already took effect.
+                val failure = runCatching { writer.revokePermissions() }.exceptionOrNull()
+                if (failure != null) log("revoke failed: ${failure.javaClass.simpleName}")
+                val stillGranted = failure != null || writer.hasWritePermission()
+                findViewById<TextView>(R.id.revoke_note)?.visibility =
+                    if (stillGranted) View.VISIBLE else View.GONE
+                findViewById<Button>(R.id.btn_hc_settings)?.visibility =
+                    if (stillGranted) View.VISIBLE else View.GONE
                 refreshStatus()
+            }
+        }
+        findViewById<Button>(R.id.btn_hc_settings).setOnClickListener {
+            runCatching {
+                startActivity(Intent("android.health.connect.action.HEALTH_HOME_SETTINGS"))
+            }.onFailure {
+                startActivity(
+                    Intent(
+                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.fromParts("package", packageName, null),
+                    ),
+                )
             }
         }
         findViewById<Button>(R.id.btn_app_settings).setOnClickListener {
@@ -234,8 +257,9 @@ connect(email.text.toString().trim(), password.text.toString())
                 granted -> getString(R.string.status_granted)
                 else -> getString(R.string.status_not_granted)
             }
-            grant?.isEnabled = writer.isAvailable && !granted
-            revoke?.isEnabled = granted
+            val buttons = permissionButtons(granted, writer.isAvailable)
+            grant?.isEnabled = buttons.grantEnabled
+            revoke?.isEnabled = buttons.revokeEnabled
         }
     }
 
@@ -292,7 +316,7 @@ connect(email.text.toString().trim(), password.text.toString())
                 report(getString(R.string.dev_deleted_legacy))
             }
         }
-        AlertDialog.Builder(this).setView(view).show()
+        AlertDialog.Builder(this, R.style.Theme_LibreBridge_Dialog).setView(view).show()
         log("developer menu opened")
     }
 
@@ -309,7 +333,16 @@ connect(email.text.toString().trim(), password.text.toString())
 
     private fun log(message: String) = Log.i(TAG, message)
 
+    data class PermissionButtons(val grantEnabled: Boolean, val revokeEnabled: Boolean)
+
     companion object {
+        /** Granted -> Grant greyed, Remove lit; and vice versa. */
+        fun permissionButtons(granted: Boolean, available: Boolean): PermissionButtons =
+            PermissionButtons(
+                grantEnabled = available && !granted,
+                revokeEnabled = available && granted,
+            )
+
         private const val TAG = "LibreBridge"
         private const val PREFS = "librebridge"
         private const val KEY_AGREED = "pathway_agreed"
