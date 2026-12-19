@@ -295,3 +295,12 @@ instrumented test 已评估：模拟器镜像的 Health Connect 与权限弹窗
   pipeline structure is what this version verifies.
   **仍无网络**：v0.2 不声明 INTERNET 与读权限；真实轮询与服务端
   归档腿都未接（归档腿等家人再想）。本版验证的是管线结构。
+
+- **v0.2.1 layout**: targetSdk 37 draws edge-to-edge, so every screen
+  pads its root by the system-bar insets (Views equivalent of
+  safeDrawingPadding) — content never sits under the status bar or
+  navigation buttons. Explanation copy is capped at roughly half a
+  screen: why, one pathway chain, what it doesn't do, off-switches.
+  **v0.2.1 版面**：targetSdk 37 默认 edge-to-edge，各界面根布局
+  按 system-bar insets 加 padding，内容不被状态栏/导航按钮遮挡；
+  说明文案控制在约半屏：为什么做、一条通路链、不做的事、停用开关。

@@ -14,6 +14,8 @@ class PermissionsRationaleActivity : Activity() {
             textSize = 16f
             setPadding(48, 48, 48, 48)
         }
-        setContentView(ScrollView(this).apply { addView(text) })
+        val scroll = ScrollView(this).apply { addView(text) }
+        setContentView(scroll)
+        applySystemBarInsets(scroll)
     }
 }

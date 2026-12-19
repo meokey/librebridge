@@ -53,6 +53,7 @@ class MainActivity : ComponentActivity() {
 
     private fun showConsent(firstRun: Boolean) {
         setContentView(R.layout.view_consent)
+        applySystemBarInsets(findViewById(R.id.root))
         findViewById<TextView>(R.id.consent_body).text = getString(R.string.consent_body)
         val agree = findViewById<Button>(R.id.btn_agree)
         val decline = findViewById<Button>(R.id.btn_decline)
@@ -77,6 +78,7 @@ class MainActivity : ComponentActivity() {
     private fun showMain() {
         versionTaps = 0
         setContentView(R.layout.activity_main)
+        applySystemBarInsets(findViewById(R.id.root))
         findViewById<Button>(R.id.btn_grant).setOnClickListener {
             requestPermission.launch(setOf(HealthConnectWriter.WRITE_PERMISSION))
         }

@@ -104,9 +104,11 @@ compileSdk/targetSdk 37（Android 17），minSdk 26。发版签名由 CI secrets
 - v0.1: synthetic-data prototype — verified write-only Health Connect
   access on Android 17; Muse connector has no glucose permission item.
   / 合成数据原型——验证只写 HC；Muse 连接器无血糖权限项。
-- v0.2 (this release): consent gate + pathway explanation, developer
+- v0.2.1 (this release): edge-to-edge insets + half-screen copy.
+  / insets 修复 + 半屏文案（本版）。
+- v0.2: consent gate + pathway explanation, developer
   menu with mock pipeline import. / 同意门 + 通路说明、开发者菜单
-  mock 管线导入（本版）。
+  mock 管线导入。
 - Next: LibreLinkUp follower polling on-device, 15-minute cadence,
   deterministic `clientRecordId` upserts, CSV backfill for history
   older than the ~12 h graph window. Server-side archive polling (the
