@@ -30,6 +30,12 @@ class HealthConnectWriter(context: Context) {
         return c.permissionController.getGrantedPermissions().contains(WRITE_PERMISSION)
     }
 
+    /** Revokes this app's Health Connect permissions (write-only here). */
+    suspend fun revokePermissions() {
+        val c = checkNotNull(client) { "Health Connect is not available" }
+        c.permissionController.revokeAllPermissions()
+    }
+
     /** Writes points in batches of at most 1000; returns records written. */
     suspend fun write(points: List<GlucosePipeline.MappedPoint>): Int {
         val c = checkNotNull(client) { "Health Connect is not available" }

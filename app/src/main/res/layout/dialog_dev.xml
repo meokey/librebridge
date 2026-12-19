@@ -18,6 +18,15 @@
         android:layout_marginTop="10dp"
         android:text="@string/dev_body" />
 
+    <TextView
+        android:id="@+id/dev_mock_list"
+        style="@style/Body"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:fontFamily="monospace"
+        android:textSize="14sp" />
+
     <Button
         android:id="@+id/btn_import_mock"
         android:layout_width="match_parent"

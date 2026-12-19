@@ -5,41 +5,49 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.provider.Settings
 import android.util.Log
 import android.view.View
 import android.widget.Button
+import android.widget.EditText
+import android.widget.RadioGroup
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.health.connect.client.PermissionController
 import androidx.lifecycle.lifecycleScope
 import java.time.Instant
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.Locale
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
- * Single-activity plain-Views UI (no Compose: a status card, two buttons
- * and an explanation screen do not justify a UI framework).
- *
- * First run shows the data-pathway explanation and requires explicit
- * agreement before any function is reachable; the agreement is persisted
- * and the explanation stays re-readable from the main screen. Tapping
- * the version label 7 times opens the developer menu (mock import for
- * review/testing without a LibreLinkUp account).
+ * Single-activity plain-Views UI. First run shows the plain-language
+ * pathway explanation and requires explicit agreement. Main screen has
+ * three sections: Connect (follower sign-in + collection frequency),
+ * Health Connect (grant/revoke write permission), Optional permissions
+ * (battery / background data / mobile data / internet explanations with
+ * a jump to system settings). Tapping the version label 7 times opens
+ * the developer menu (mock collection for review/testing).
  */
 class MainActivity : ComponentActivity() {
 
     private lateinit var writer: HealthConnectWriter
+    private lateinit var store: CredentialStore
     private var versionTaps = 0
 
     private val requestPermission =
-        registerForActivityResult(PermissionController.createRequestPermissionResultContract()) { granted ->
-            log("permission result: $granted")
+        registerForActivityResult(PermissionController.createRequestPermissionResultContract()) {
             refreshStatus()
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         writer = HealthConnectWriter(this)
+        store = CredentialStore(this)
         if (hasAgreed()) showMain() else showConsent(firstRun = true)
     }
 
@@ -57,7 +65,6 @@ class MainActivity : ComponentActivity() {
         setContentView(R.layout.view_consent)
         applySystemBarInsets(findViewById(R.id.root))
         findViewById<TextView>(R.id.consent_body).text = getString(R.string.consent_body)
-        // External browser via Intent; needs no INTERNET permission.
         findViewById<TextView>(R.id.consent_link).setOnClickListener {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(OFFICIAL_LINK)))
         }
@@ -70,12 +77,10 @@ class MainActivity : ComponentActivity() {
             agree.setOnClickListener {
                 getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                     .edit().putBoolean(KEY_AGREED, true).apply()
-                log("pathway explanation agreed")
                 showMain()
             }
             decline.setOnClickListener { finish() }
         } else {
-            // Re-reading from the main screen: both buttons just go back.
             agree.text = getString(R.string.btn_back)
             agree.setOnClickListener { showMain() }
             decline.visibility = View.GONE
@@ -88,8 +93,59 @@ class MainActivity : ComponentActivity() {
         versionTaps = 0
         setContentView(R.layout.activity_main)
         applySystemBarInsets(findViewById(R.id.root))
+
+        val email = findViewById<EditText>(R.id.input_email)
+        val password = findViewById<EditText>(R.id.input_password)
+        store.credentials()?.let { email.setText(it.email) } // never prefill password
+
+        val frequency = findViewById<RadioGroup>(R.id.frequency_group)
+        frequency.check(
+            when (PollStatus.frequency(this)) {
+                30 -> R.id.freq_30
+                60 -> R.id.freq_60
+                else -> R.id.freq_15
+            },
+        )
+        frequency.setOnCheckedChangeListener { _, checkedId ->
+            val minutes = when (checkedId) {
+                R.id.freq_30 -> 30
+                R.id.freq_60 -> 60
+                else -> 15
+            }
+            PollStatus.setFrequency(this, minutes)
+            if (store.credentials() != null) PollWorker.schedule(this, minutes)
+            refreshStatus()
+        }
+
+        findViewById<Button>(R.id.btn_connect).setOnClickListener {
+connect(email.text.toString().trim(), password.text.toString())
+        }
+        findViewById<Button>(R.id.btn_disconnect).setOnClickListener {
+            store.clearCredentials()
+            PollWorker.cancel(this)
+            password.text.clear()
+            refreshStatus()
+        }
         findViewById<Button>(R.id.btn_grant).setOnClickListener {
             requestPermission.launch(setOf(HealthConnectWriter.WRITE_PERMISSION))
+        }
+        findViewById<Button>(R.id.btn_revoke).setOnClickListener {
+            lifecycleScope.launch {
+                runCatching { writer.revokePermissions() }
+                    .onFailure { log("revoke failed: ${it.javaClass.simpleName}") }
+                refreshStatus()
+            }
+        }
+        findViewById<Button>(R.id.btn_app_settings).setOnClickListener {
+            // App info page: Mobile data & Wi-Fi and App battery usage
+            // live one tap below it; Android offers no direct deep link
+            // to those sub-pages for other apps.
+            startActivity(
+                Intent(
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.fromParts("package", packageName, null),
+                ),
+            )
         }
         findViewById<Button>(R.id.btn_about).setOnClickListener { showConsent(firstRun = false) }
         val version = findViewById<TextView>(R.id.version)
@@ -103,14 +159,83 @@ class MainActivity : ComponentActivity() {
         refreshStatus()
     }
 
+    private fun connect(email: String, password: String) {
+        val status = findViewById<TextView>(R.id.connect_status) ?: return
+        if (email.isEmpty() || password.isEmpty()) {
+            status.text = getString(R.string.connect_failed, "empty")
+            return
+        }
+        status.text = getString(R.string.connect_working)
+        lifecycleScope.launch {
+            val result = runCatching {
+                store.saveCredentials(email, null) // password is never saved
+                store.clearSession()
+                withContext(Dispatchers.IO) {
+                    val payload = LibreLinkUpClient(store).fetchGraph(email, password)
+                    val points = GlucosePipeline.parseAndMap(
+                        payload, GlucosePipeline.Origin.LIBRE, Instant.now(),
+                    )
+                    if (writer.isAvailable && writer.hasWritePermission()) {
+                        writer.write(points)
+                    } else {
+                        points.size
+                    }
+                }
+            }
+            result.onSuccess { count ->
+                PollWorker.schedule(this@MainActivity, PollStatus.frequency(this@MainActivity))
+                PollStatus.record(this@MainActivity, ok = true, count = count, error = null)
+                status.text = getString(R.string.connect_ok, count)
+            }.onFailure { e ->
+                // Keep the sign-in saved so the user can fix one field;
+                // error text carries no credentials or response bodies.
+                val code = (e as? LibreLinkUpClient.ApiException)?.let { "HTTP ${it.httpCode}" }
+                    ?: e.javaClass.simpleName
+                status.text = getString(R.string.connect_failed, code)
+            }
+            refreshStatus()
+        }
+    }
+
     private fun refreshStatus() {
         val status = findViewById<TextView>(R.id.status) ?: return
+        val grant = findViewById<Button>(R.id.btn_grant)
+        val revoke = findViewById<Button>(R.id.btn_revoke)
+        val connectStatus = findViewById<TextView>(R.id.connect_status)
+        val pollStatus = findViewById<TextView>(R.id.poll_status)
+        val disconnect = findViewById<Button>(R.id.btn_disconnect)
+
+        val connected = store.credentials() != null
+        disconnect?.visibility = if (connected) View.VISIBLE else View.GONE
+        if (connectStatus != null && connectStatus.text.isNullOrEmpty()) {
+            connectStatus.text = if (connected) {
+                getString(R.string.connect_status_saved, PollStatus.frequency(this))
+            } else {
+                getString(R.string.connect_status_none)
+            }
+        }
+        PollStatus.read(this)?.let { last ->
+            val time = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT)
+                .withLocale(Locale.getDefault())
+                .format(Instant.ofEpochSecond(last.epochSecond).atZone(ZoneId.systemDefault()))
+            pollStatus?.text = if (!last.ok && last.error == "auth") {
+                getString(R.string.poll_status_auth)
+            } else if (last.ok) {
+                getString(R.string.poll_status_ok, time, last.count)
+            } else {
+                getString(R.string.poll_status_error, time, last.error ?: "?")
+            }
+        }
+
         lifecycleScope.launch {
+            val granted = writer.isAvailable && writer.hasWritePermission()
             status.text = when {
                 !writer.isAvailable -> getString(R.string.status_unavailable)
-                writer.hasWritePermission() -> getString(R.string.status_granted)
+                granted -> getString(R.string.status_granted)
                 else -> getString(R.string.status_not_granted)
             }
+            grant?.isEnabled = writer.isAvailable && !granted
+            revoke?.isEnabled = granted
         }
     }
 
@@ -123,6 +248,23 @@ class MainActivity : ComponentActivity() {
             devStatus.text = message
             log(message)
         }
+        // List exactly what will be written (latest few of the 12),
+        // in both units, so the mmol/L display in Health Connect is
+        // recognisable as the same obviously-fake values.
+        val now = Instant.now()
+        val points = GlucosePipeline.parseAndMap(
+            MockData.buildPayload(now, ZoneId.systemDefault()),
+            GlucosePipeline.Origin.MOCK, now,
+        )
+        val timeFormat = DateTimeFormatter.ofPattern("HH:mm")
+        val preview = points.takeLast(DEV_PREVIEW_COUNT).joinToString("\n") { point ->
+            val time = point.time.atZone(ZoneId.systemDefault()).format(timeFormat)
+            val mmol = point.mgPerDl / 18.016
+            "%s  %.0f mg/dL  (%.1f mmol/L)".format(Locale.US, time, point.mgPerDl, mmol)
+        }
+        view.findViewById<TextView>(R.id.dev_mock_list).text =
+            getString(R.string.dev_mock_list_title, DEV_PREVIEW_COUNT) + "\n" + preview
+
         view.findViewById<Button>(R.id.btn_import_mock).setOnClickListener {
             lifecycleScope.launch {
                 if (!writer.hasWritePermission()) {
@@ -130,12 +272,12 @@ class MainActivity : ComponentActivity() {
                     return@launch
                 }
                 runCatching {
-                    val now = Instant.now()
-                    val payload = MockData.buildPayload(now, ZoneId.systemDefault())
-                    val points = GlucosePipeline.parseAndMap(
-                        payload, GlucosePipeline.Origin.MOCK, now,
+                    val at = Instant.now()
+                    val payload = MockData.buildPayload(at, ZoneId.systemDefault())
+                    val mockPoints = GlucosePipeline.parseAndMap(
+                        payload, GlucosePipeline.Origin.MOCK, at,
                     )
-                    writer.write(points)
+                    writer.write(mockPoints)
                 }.onSuccess { report(getString(R.string.dev_imported, it)) }
                     .onFailure { report(getString(R.string.dev_failed, it.message)) }
             }
@@ -146,7 +288,6 @@ class MainActivity : ComponentActivity() {
             }
         }
         view.findViewById<Button>(R.id.btn_delete_legacy).setOnClickListener {
-            // v0.1 synthetic records used the "synthetic" prefix.
             deleteByPrefix(LEGACY_SYNTHETIC_PREFIX) {
                 report(getString(R.string.dev_deleted_legacy))
             }
@@ -162,7 +303,7 @@ class MainActivity : ComponentActivity() {
                     GlucosePipeline.deleteIds(prefix, Instant.now().epochSecond),
                 )
             }.onSuccess { onDone() }
-                .onFailure { log("delete $prefix failed: ${it.message}") }
+                .onFailure { log("delete $prefix failed: ${it.javaClass.simpleName}") }
         }
     }
 
@@ -173,6 +314,7 @@ class MainActivity : ComponentActivity() {
         private const val PREFS = "librebridge"
         private const val KEY_AGREED = "pathway_agreed"
         private const val DEV_MENU_TAPS = 7
+        private const val DEV_PREVIEW_COUNT = 4
         private const val LEGACY_SYNTHETIC_PREFIX = "synthetic"
         private const val OFFICIAL_LINK =
             "https://www.freestyle.abbott/en-ca/support/what-is-the-librelinkup-app.html"

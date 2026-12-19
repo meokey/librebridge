@@ -20,7 +20,10 @@ fun Activity.applySystemBarInsets(root: View) {
     val baseRight = root.paddingRight
     val baseBottom = root.paddingBottom
     ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
-        val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+        // System bars plus keyboard, so form fields are never covered.
+        val bars = insets.getInsets(
+            WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime(),
+        )
         view.setPadding(
             baseLeft + bars.left,
             baseTop + bars.top,

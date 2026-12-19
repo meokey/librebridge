@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Advisor illustration: two phones, readings crossing a bridge arc. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="120dp"
+    android:viewportWidth="320"
+    android:viewportHeight="120">
+    <path
+        android:fillColor="#E9F3F1"
+        android:strokeColor="#1F6F6B"
+        android:strokeWidth="3"
+        android:pathData="M36,14 h52 a10,10 0 0,1 10,10 v72 a10,10 0 0,1 -10,10 h-52 a10,10 0 0,1 -10,-10 v-72 a10,10 0 0,1 10,-10 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#1F6F6B"
+        android:strokeWidth="3"
+        android:pathData="M232,14 h52 a10,10 0 0,1 10,10 v72 a10,10 0 0,1 -10,10 h-52 a10,10 0 0,1 -10,-10 v-72 a10,10 0 0,1 10,-10 Z" />
+    <path
+        android:strokeColor="#1F6F6B"
+        android:strokeWidth="5"
+        android:strokeLineCap="round"
+        android:pathData="M102,84 Q160,40 218,84" />
+    <path
+        android:fillColor="#F2C14E"
+        android:pathData="M126,62 m-6,0 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0" />
+    <path
+        android:fillColor="#F2C14E"
+        android:pathData="M160,54 m-6,0 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0" />
+    <path
+        android:fillColor="#F2C14E"
+        android:pathData="M194,62 m-6,0 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0" />
+</vector>

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Advisor icon concept: white bridge deck + supports, amber droplet,
+     key art inside the adaptive-icon 66dp safe circle. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- droplet -->
+    <path
+        android:fillColor="#F2C14E"
+        android:pathData="M54,26 C58,33 62,37.5 62,42 a8,8 0 1,1 -16,0 C46,37.5 50,33 54,26 Z" />
+    <!-- bridge deck -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M24,62 h60 a4,4 0 0,1 4,4 v2 a4,4 0 0,1 -4,4 h-60 a4,4 0 0,1 -4,-4 v-2 a4,4 0 0,1 4,-4 Z" />
+    <!-- supports -->
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="5"
+        android:strokeLineCap="round"
+        android:pathData="M34,72 v10 M74,72 v10" />
+    <!-- arc over deck -->
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:pathData="M28,62 Q54,44 80,62" />
+</vector>

@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Write-only by design: the single Health Connect permission this app
-         declares. No READ_*, and deliberately no INTERNET until a version actually polls. -->
+    <!-- Health: write-only by design, no READ_*. INTERNET is required
+         from v0.3 to fetch follower readings from Abbott's cloud; it is
+         a normal permission (granted automatically, explained in-app). -->
     <uses-permission android:name="android.permission.health.WRITE_BLOOD_GLUCOSE" />
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- Health Connect availability check on Android 13 and lower, where it
          ships as a separate app. -->
@@ -13,12 +15,14 @@
 
     <application
         android:label="@string/app_name"
+        android:icon="@mipmap/ic_launcher"
         android:theme="@style/Theme.LibreBridge"
         android:allowBackup="false">
 
         <activity
             android:name=".MainActivity"
-            android:exported="true">
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
