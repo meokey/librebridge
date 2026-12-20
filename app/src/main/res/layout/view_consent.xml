@@ -36,8 +36,8 @@
                 android:orientation="horizontal">
                 <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="@string/flow_sensor" android:textColor="@color/text_secondary" android:textSize="12sp" />
                 <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="@string/flow_libre_app" android:textColor="@color/text_secondary" android:textSize="12sp" />
-                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="@string/flow_cloud" android:textColor="@color/text_secondary" android:textSize="12sp" />
                 <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="@string/flow_linkup" android:textColor="@color/text_secondary" android:textSize="12sp" />
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="@string/flow_bridge" android:textColor="@color/text_secondary" android:textSize="12sp" />
                 <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="@string/flow_health" android:textColor="@color/text_secondary" android:textSize="12sp" />
             </LinearLayout>
 

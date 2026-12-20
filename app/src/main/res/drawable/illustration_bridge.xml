@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Self-drawn pathway chain: sensor patch -> phone -> cloud -> phone ->
-  heart/chart. No Abbott/Google logos (trademark + Play impersonation
+  Self-drawn pathway chain: sensor patch -> Libre app phone ->
+  LibreLinkUp phone -> LibreBridge (bridge + droplet) -> heart/chart.
+  Abbott cloud node dropped in v0.4.1 to save space and to show
+  LibreBridge itself between LibreLinkUp and Health Connect. No Abbott/Google logos (trademark + Play impersonation
   risk); LibreLinkUp / Health Connect are named in text labels below
   the illustration (nominative use), never as embedded brand marks.
 -->
@@ -35,16 +37,18 @@
         android:pathData="M82,16 h20 a6,6 0 0,1 6,6 v40 a6,6 0 0,1 -6,6 H82 a6,6 0 0,1 -6,-6 V22 a6,6 0 0,1 6,-6 Z" />
     <path android:fillColor="#0F766E"
         android:pathData="M92,60 m-2.5,0 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0" />
-    <!-- cloud -->
-    <path android:fillColor="#E9F3F1" android:strokeColor="#0F766E"
-        android:strokeWidth="3"
-        android:pathData="M146,58 a12,12 0 0,1 -2,-23.8 A16,16 0 0,1 175,30 a11,11 0 0,1 3,28 Z" />
     <!-- phone 2 (LibreLinkUp follower) -->
     <path android:fillColor="#FFFFFF" android:strokeColor="#0F766E"
         android:strokeWidth="3"
-        android:pathData="M218,16 h20 a6,6 0 0,1 6,6 v40 a6,6 0 0,1 -6,6 h-20 a6,6 0 0,1 -6,-6 V22 a6,6 0 0,1 6,-6 Z" />
+        android:pathData="M150,16 h20 a6,6 0 0,1 6,6 v40 a6,6 0 0,1 -6,6 h-20 a6,6 0 0,1 -6,-6 V22 a6,6 0 0,1 6,-6 Z" />
     <path android:fillColor="#F2C14E"
-        android:pathData="M228,30 m-5,0 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0" />
+        android:pathData="M160,30 m-5,0 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0" />
+    <!-- LibreBridge: bridge arch + droplet -->
+    <path android:strokeColor="#0F766E" android:strokeWidth="3.5"
+        android:strokeLineCap="round"
+        android:pathData="M206,58 Q228,26 250,58 M206,58 L250,58 M214,58 L214,48 M228,58 L228,40 M242,58 L242,48" />
+    <path android:fillColor="#F2C14E"
+        android:pathData="M228,14 C224,20 222,23 222,26 a6,6 0 0,0 12,0 C234,23 232,20 228,14 Z" />
     <!-- heart / chart (Health Connect) -->
     <path android:fillColor="#FEE2E2" android:strokeColor="#DC2626"
         android:strokeWidth="3"
