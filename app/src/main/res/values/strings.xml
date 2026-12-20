@@ -60,6 +60,7 @@
     <string name="opt_internet_body">Fetches readings from Abbott\'s cloud; Android grants it automatically. Details in “How it works &amp; your data”.</string>
     <string name="btn_open_this_setting">Open this setting</string>
     <string name="badge_required">Required</string>
+    <string name="badge_required_internet">Required: Internet</string>
     <string name="flow_sensor">Sensor</string>
     <string name="flow_libre_app">Libre app</string>
     <string name="flow_bridge">LibreBridge</string>
@@ -68,7 +69,7 @@
 
     <!-- Developer menu -->
     <string name="dev_title">Developer menu</string>
-    <string name="dev_body">For review/testing without a LibreLinkUp account. This simulates a scheduled collection: the mock readings below (same packet structure as real data, obviously-fake values in your unit — 49.9/44.4/39.9 mmol/L or 888/777/666 mg/dL) are written to Health Connect through the same pipeline real data uses. Mock records carry a distinct id prefix, so deleting them never touches real records.</string>
+    <string name="dev_body">For review/testing without a LibreLinkUp account. This simulates a scheduled collection: the mock readings below (same packet structure as real data, obviously-fake values in your unit — 49.9/44.4/39.9 mmol/L or 888/777/666 mg/dL) are written to Health Connect through the same pipeline real data uses. Their times are set automatically to the last ~3 hours (12 readings, 15 minutes apart, newest about 15 minutes ago), so look under “Today” in Health Connect. Mock records carry a distinct id prefix, so deleting them never touches real records.</string>
     <string name="dev_mock_list_title">Mock readings to write (latest %1$d of 12):</string>
     <string name="btn_import_mock">Write mock readings</string>
     <string name="btn_delete_mock">Delete mock readings</string>

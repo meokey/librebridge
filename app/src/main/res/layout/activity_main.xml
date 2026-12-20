@@ -412,9 +412,12 @@
                     android:drawableStart="@drawable/ic_lock"
                     android:drawablePadding="5dp"
                     android:gravity="center_vertical"
+                    android:minHeight="28dp"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="4dp"
                     android:text="@string/badge_required"
                     android:textColor="#92400E"
-                    android:textSize="13sp"
+                    android:textSize="14sp"
                     android:textStyle="bold" />
             </LinearLayout>
 

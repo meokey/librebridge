@@ -518,3 +518,18 @@ Abbott, "How LibreLinkUp App Works" — https://www.freestyle.abbott/en-ca/suppo
   save space; LibreBridge itself (bridge arch + droplet) now drawn
   between LibreLinkUp and Health Connect. 去云节点、画上
   LibreBridge 本身。
+
+## 14. v0.4.2 badge + dev note / 徽章与 dev 说明 (2026-12-20)
+
+- **Required badge restored/prominent / 必需徽章恢复显眼**: the
+  amber lock "Required / 必需" badge on the Optional tab's Internet
+  row gets explicit padding/min-height/larger text, and the consent
+  screen gains a "Required: Internet / 必需：互联网" badge under
+  the explanation, so the one non-optional permission stays visually
+  distinct from the three optional settings. Optional 徽章加显眼
+  padding，同意页新增同款徽章。
+- **Dev mock timing note / dev mock 时间说明**: developer-menu copy
+  states mock times are set automatically to the last ~3 hours
+  (12 readings, 15 minutes apart, newest about 15 minutes ago;
+  matches MockData.buildPayload), so reviewers look under "Today"
+  in Health Connect. 说明 mock 时间自动设为最近约 3 小时。
