@@ -56,6 +56,7 @@
     <string name="opt_internet_body">从雅培云端获取读数，Android 自动授予。详见「如何工作与你的数据」。</string>
     <string name="btn_open_this_setting">打开这项设置</string>
     <string name="badge_required">必需</string>
+    <string name="badge_required_internet">必需：互联网</string>
     <string name="flow_sensor">传感器</string>
     <string name="flow_libre_app">Libre 应用</string>
     <string name="flow_bridge">LibreBridge</string>
@@ -63,7 +64,7 @@
     <string name="flow_health">Health Connect</string>
 
     <string name="dev_title">开发者菜单</string>
-    <string name="dev_body">供无 LibreLinkUp 账号时审核/测试。这里模拟一次定时采集：下面这些 mock 读数（与真实数据同结构，按你的计量单位一眼假——49.9/44.4/39.9 mmol/L 或 888/777/666 mg/dL）会经与真实数据相同的管线写入 Health Connect。Mock 记录带独立 ID 前缀，删除绝不碰真实记录。</string>
+    <string name="dev_body">供无 LibreLinkUp 账号时审核/测试。这里模拟一次定时采集：下面这些 mock 读数（与真实数据同结构，按你的计量单位一眼假——49.9/44.4/39.9 mmol/L 或 888/777/666 mg/dL）会经与真实数据相同的管线写入 Health Connect。时间自动设为最近约 3 小时内（12 条、间隔 15 分钟、最新一条约 15 分钟前），在 Health Connect 里按「今天」找即可。Mock 记录带独立 ID 前缀，删除绝不碰真实记录。</string>
     <string name="dev_mock_list_title">待写入的 mock 读数（12 条中的最近 %1$d 条）：</string>
     <string name="btn_import_mock">写入 mock 读数</string>
     <string name="btn_delete_mock">删除 mock 读数</string>
