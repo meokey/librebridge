@@ -74,7 +74,12 @@ class HealthConnectWriter(context: Context) {
         BloodGlucoseRecord(
             time = time,
             zoneOffset = zoneOffset,
-            level = BloodGlucose.milligramsPerDeciliter(mgPerDl),
+            level = when (nativeUnit) {
+                GlucosePipeline.NativeUnit.MMOL_PER_L ->
+                    BloodGlucose.millimolesPerLiter(nativeValue)
+                GlucosePipeline.NativeUnit.MG_PER_DL ->
+                    BloodGlucose.milligramsPerDeciliter(nativeValue)
+            },
             specimenSource = BloodGlucoseRecord.SPECIMEN_SOURCE_INTERSTITIAL_FLUID,
             mealType = MealType.MEAL_TYPE_UNKNOWN,
             relationToMeal = BloodGlucoseRecord.RELATION_TO_MEAL_UNKNOWN,

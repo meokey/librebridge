@@ -32,11 +32,20 @@ object GlucosePipeline {
         MOCK("mock", "LibreBridge", "mock"),
     }
 
+    /** Native unit a point is written in (mock follows locale). */
+    enum class NativeUnit { MG_PER_DL, MMOL_PER_L }
+
     /** One glucose point ready to become a Health Connect record. */
     data class MappedPoint(
         val time: Instant,
         val zoneOffset: ZoneOffset,
         val mgPerDl: Double,
+        // Value as written to Health Connect, in nativeUnit. Real
+        // LibreLinkUp data is mg/dL-native; mock data is native to
+        // the user's locale unit so Health Connect displays the
+        // exact obviously-fake pattern (49.9, not 49.935).
+        val nativeValue: Double = mgPerDl,
+        val nativeUnit: NativeUnit = NativeUnit.MG_PER_DL,
         val clientRecordId: String,
         val deviceManufacturer: String,
         val deviceModel: String,
@@ -92,6 +101,12 @@ object GlucosePipeline {
         if (!entry.has("ValueInMgPerDl")) return null
         val value = entry.optDouble("ValueInMgPerDl", Double.NaN)
         if (value.isNaN()) return null
+        // Mock payloads in mmol/L locales carry the exact fake value
+        // in ValueInMmolPerL; real LibreLinkUp payloads never do.
+        val mmol = entry.optDouble("ValueInMmolPerL", Double.NaN)
+        val nativeValue = if (mmol.isNaN()) value else mmol
+        val nativeUnit =
+            if (mmol.isNaN()) NativeUnit.MG_PER_DL else NativeUnit.MMOL_PER_L
 
         val factoryWall = runCatching { LocalDateTime.parse(factory, LLU_FORMAT) }.getOrNull()
             ?: return null
@@ -109,6 +124,8 @@ object GlucosePipeline {
             time = time,
             zoneOffset = zoneOffset,
             mgPerDl = value,
+            nativeValue = nativeValue,
+            nativeUnit = nativeUnit,
             // Deterministic id: re-writing the same point upserts, never
             // duplicates. Prefix separates origins (see Origin).
             clientRecordId = "${origin.idPrefix}:${time.epochSecond}",

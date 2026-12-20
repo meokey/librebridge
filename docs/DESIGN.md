@@ -447,3 +447,40 @@ Abbott, "How LibreLinkUp App Works" — https://www.freestyle.abbott/en-ca/suppo
 - **Connect / frequency split / 连接与频率拆分 (v0.3.3)**: follower
   sign-in and collection frequency are separate cards; frequency
   changes take effect independently, no reconnect needed.
+
+## 12. v0.4.0: 3-tab main screen, native-unit mock (2026-12-19)
+
+- **Zombie state cleared / 僵尸状态已清**: after uninstall +
+  reinstall, Grant -> dev Write and Delete mock both succeeded on
+  device (2026-12-19). 卸载重装后授权、写入、删除均成功。
+- **No public deep link to Blood glucose / 无公开深链直达血糖页**:
+  checked 2026-12-19 — the public Health Connect surface offers
+  only `getHealthConnectManageDataIntent` (data-management screen)
+  and `ACTION_HEALTH_CONNECT_SETTINGS` (settings home); no public
+  intent/extra reaches a specific data type's Today page, and
+  `ACTION_MANAGE_HEALTH_DATA` is a system API. The check button
+  keeps the manage-data intent plus the manual path text; no
+  guessed/non-public component jumps. 公开面只有数据管理页与
+  设置主页两个入口，无直达某数据类型的公开 Intent；保留现状+
+  手动路径说明，不用猜测的 component 硬跳。
+- **Mock native unit / mock 原生单位**: v0.3.2 converted the
+  mmol/L fake pattern to mg/dL for the payload, so Health Connect
+  displayed 39.935/44.439 — not obviously fake. v0.4.0 carries a
+  native value+unit on each mapped point; mmol/L-locale mock is
+  written via `BloodGlucose.millimolesPerLiter(49.9/44.4/39.9)`,
+  mg/dL-locale via `milligramsPerDeciliter(888/777/666)`. Real
+  LibreLinkUp data stays mg/dL-native, unchanged. mmol/L 假值
+  原生写入，HC 显示整齐 49.9/44.4/39.9；真实数据仍 mg/dL 原生。
+- **3-tab layout via Google Stitch / Stitch 三 tab 布局**: layout
+  scheme generated with Google Stitch (public app material only,
+  ~3 daily credits of 400). Disposition: adopt — bottom tab bar
+  (Connect incl. frequency / Health Connect / Optional), status
+  banner + sign-in card on Connect, permission card on Health,
+  optional rows + Required badge on Optional, calm teal, generous
+  whitespace; adapt — plain Views tab bar instead of Material
+  bottom navigation (no new dependency), version label kept
+  visible above the tab bar so the 7-tap developer menu stays
+  reachable from every tab; not adopted — dark-mode variant
+  (deferred), top-tabs variant (bottom bar chosen). 采纳底部
+  三 tab 与卡片组织；plain Views 实现不引新依赖；版本标签常驻
+  tab 栏上方保 dev 入口；深色模式暂缓。
