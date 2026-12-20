@@ -6,7 +6,7 @@ least-privilege, no third-party cloud in between.
 把 FreeStyle Libre 血糖数据写入 Android Health Connect——只写、最小权限、
 不经第三方云中转。
 
-> **Status / 状态**: v0.3.3 (Connect and collection frequency split into separate cards; dev Write/Delete greyed without Health Connect write permission, one-line error codes; stale post-revoke permission state no longer trusted). v0.3: Real LibreLinkUp follower connection (email+password once, token cached; password never saved), 15/30/60 min collection into Health Connect, three-section main screen (Connect / Health Connect / Optional permissions), plain-language copy, adaptive icon. Consent gate with a full data-pathway
+> **Status / 状态**: v0.4.0 (3-tab main screen — Connect / Health Connect / Optional; mock readings written in the locale's native unit so they display as exact obviously-fake values). v0.3.4: post-revoke zombie state fixed (Remove opens Health Connect settings instead of programmatic revoke). v0.3: Real LibreLinkUp follower connection (email+password once, token cached; password never saved), 15/30/60 min collection into Health Connect, main screen (Connect / Health Connect / Optional permissions), plain-language copy, adaptive icon. Consent gate with a full data-pathway
 > explanation, beautified UI, and a hidden developer menu (tap the
 > version label 7 times) that imports obviously-fake mock data
 > (888/777/666 mg/dL) through the same parse → map → write pipeline
@@ -66,13 +66,13 @@ Connect 这一环，让血糖与其它健康数据并列，也让经授权的家
 2. Open LibreBridge, read the data-pathway explanation, tap
    **I understand — continue**.
    打开 LibreBridge，读数据通路说明，点「我已了解，继续」。
-3. In the Health Connect section tap **Grant write permission** and
+3. In the Health Connect tab tap **Grant write permission** and
    approve (only "write blood glucose" is requested); the grant button
    then greys out and **Remove permission** lights up.
-   在 Health Connect 区点「授予写入权限」批准（只申请写血糖）；
+   在 Health Connect tab 点「授予写入权限」批准（只申请写血糖）；
    授予后按钮灰掉、「移除权限」亮起。
-3b. In the Connect section enter the dedicated follower email+password,
-   pick a frequency, tap **Connect**. Optional-permissions section
+3b. In the Connect tab enter the dedicated follower email+password,
+   pick a frequency, tap **Connect**. Optional tab
    explains battery/background-data/mobile-data with a settings jump.
    在连接区填专用 follower 邮箱+密码、选频率、点「连接」。可选权限
    区说明电池/后台数据/移动数据并可跳设置。

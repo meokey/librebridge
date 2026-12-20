@@ -31,6 +31,15 @@ object MockData {
             GlucoseUnits.Unit.MG_PER_DL -> MOCK_VALUES_MG_PER_DL
         }
 
+    /** Exact fake value in the locale's native unit, by pattern index. */
+    fun nativeValue(locale: Locale, index: Int): Double =
+        when (GlucoseUnits.forLocale(locale)) {
+            GlucoseUnits.Unit.MMOL_PER_L ->
+                MOCK_VALUES_MMOL_PER_L[index % MOCK_VALUES_MMOL_PER_L.size]
+            GlucoseUnits.Unit.MG_PER_DL ->
+                MOCK_VALUES_MG_PER_DL[index % MOCK_VALUES_MG_PER_DL.size]
+        }
+
     /**
      * ~3 hours of 15-minute points ending about 15 minutes ago (12 graph
      * points plus the current measurement duplicating the last one, as
@@ -47,7 +56,7 @@ object MockData {
             val epoch = endEpoch - i * quarterSec
             val values = valuesMgPerDl(locale)
             val value = values[(11 - i) % values.size]
-            val entry = entry(epoch, value, zone)
+            val entry = entry(epoch, value, zone, locale, 11 - i)
             graph.put(entry)
             lastEntry = entry
         }
@@ -65,7 +74,7 @@ object MockData {
         return payload.toString()
     }
 
-    private fun entry(epochSecond: Long, valueMgPerDl: Double, zone: ZoneId): JSONObject {
+    private fun entry(epochSecond: Long, valueMgPerDl: Double, zone: ZoneId, locale: Locale, index: Int): JSONObject {
         val instant = Instant.ofEpochSecond(epochSecond)
         val factoryWall = LocalDateTime.ofInstant(instant, ZoneOffset.UTC)
         val localWall = LocalDateTime.ofInstant(instant, zone)
@@ -74,6 +83,14 @@ object MockData {
             .put("Timestamp", localWall.format(GlucosePipeline.LLU_FORMAT))
             .put("ValueInMgPerDl", valueMgPerDl)
             .put("Value", valueMgPerDl / 18.016)
+            // Exact native fake value for mmol/L locales; the pipeline
+            // writes it via BloodGlucose.millimolesPerLiter so Health
+            // Connect shows 49.9/44.4/39.9, not converted 49.935.
+            .apply {
+                if (GlucoseUnits.forLocale(locale) == GlucoseUnits.Unit.MMOL_PER_L) {
+                    put("ValueInMmolPerL", nativeValue(locale, index))
+                }
+            }
             .put("TrendArrow", 3)
             .put("isHigh", false)
             .put("isLow", false)

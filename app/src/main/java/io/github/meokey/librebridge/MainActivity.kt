@@ -26,11 +26,12 @@ import kotlinx.coroutines.withContext
 
 /**
  * Single-activity plain-Views UI. First run shows the plain-language
- * pathway explanation and requires explicit agreement. Main screen has
- * four sections: Connect (follower sign-in), Collection frequency,
- * Health Connect (grant/revoke write permission), Optional permissions
- * (battery / background data / mobile data / internet explanations with
- * a jump to system settings). Tapping the version label 7 times opens
+ * pathway explanation and requires explicit agreement. Main screen is
+ * 3 tabs (v0.4.0, Stitch layout): Connect (follower sign-in +
+ * collection frequency), Health Connect (grant/remove write
+ * permission), Optional (battery / background data / mobile data /
+ * internet explanations with jumps to system settings). The version
+ * label stays visible above the tab bar; tapping it 7 times opens
  * the developer menu (mock collection for review/testing).
  */
 class MainActivity : ComponentActivity() {
@@ -195,6 +196,7 @@ connect(email.text.toString().trim(), password.text.toString())
             openOptional(SettingsIntents.OptionalSetting.MOBILE_DATA)
         }
         findViewById<Button>(R.id.btn_about).setOnClickListener { showConsent(firstRun = false) }
+        setupTabs()
         val version = findViewById<TextView>(R.id.version)
         version.text = getString(R.string.version_format, BuildConfig.VERSION_NAME)
         version.setOnClickListener {
@@ -204,6 +206,33 @@ connect(email.text.toString().trim(), password.text.toString())
             }
         }
         refreshStatus()
+    }
+
+    /** Bottom tab bar: exactly one tab container visible at a time. */
+    private fun setupTabs() {
+        val tabs = listOf(
+            R.id.tab_btn_connect to R.id.tab_connect,
+            R.id.tab_btn_health to R.id.tab_health,
+            R.id.tab_btn_optional to R.id.tab_optional,
+        )
+        fun select(selectedButton: Int) {
+            for ((buttonId, containerId) in tabs) {
+                val button = findViewById<Button>(buttonId)
+                val selected = buttonId == selectedButton
+                findViewById<View>(containerId).visibility =
+                    if (selected) View.VISIBLE else View.GONE
+                button.setBackgroundResource(
+                    if (selected) R.drawable.tab_selected else R.drawable.tab_unselected,
+                )
+                button.setTextColor(
+                    getColor(if (selected) R.color.card else R.color.text_secondary),
+                )
+            }
+        }
+        for ((buttonId, _) in tabs) {
+            findViewById<Button>(buttonId).setOnClickListener { select(buttonId) }
+        }
+        select(R.id.tab_btn_connect)
     }
 
     private fun connect(email: String, password: String) {
