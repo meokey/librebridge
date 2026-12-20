@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">LibreBridge</string>
-    <string name="tagline">Your Libre glucose readings, copied into Health Connect.</string>
+    <string name="tagline">Libre readings → Health Connect.</string>
     <string name="version_format">Version %1$s</string>
     <string name="btn_about">How it works &amp; your data</string>
 
     <!-- Consent / explanation (advisor-rewritten plain language, half-screen) -->
     <string name="consent_title">How LibreBridge helps</string>
-    <string name="consent_body">The official Libre app doesn\'t send readings to Health Connect. LibreBridge fills that one gap.\n\nYou invite a separate LibreLinkUp follower account; LibreBridge signs in as that follower and copies the shared readings into Health Connect on this phone — nowhere else.\n\nIt only writes glucose; it never reads your health data, gives no alarms or medical advice. Stop anytime: revoke the follower invite, remove the write permission, or delete the records.\n\nBy continuing, you agree to use LibreBridge this way.</string>
+    <string name="consent_body">The official Libre app doesn\'t send readings to Health Connect. LibreBridge fills that one gap.\n\nYou invite a separate LibreLinkUp follower account; LibreBridge signs in as that follower and copies the shared readings into Health Connect on this phone — nowhere else.\n\nIt only writes glucose; it never reads your health data, gives no alarms or medical advice. Stop anytime: revoke the follower invite, remove the write permission, or delete the records.\n\nInternet is required: LibreBridge fetches readings from Abbott\'s cloud, and Android grants this automatically. Without a connection, nothing is collected.\n\nBy continuing, you agree to use LibreBridge this way.</string>
     <string name="consent_official_link">What is LibreLinkUp? (Abbott) ↗</string>
     <string name="consent_official_link2">How LibreLinkUp works (Abbott) ↗</string>
     <string name="btn_agree">I understand — continue</string>
@@ -15,14 +15,14 @@
     <string name="btn_back">Back</string>
 
     <!-- Section 1: connect -->
-    <string name="section_connect">Connect</string>
-    <string name="connect_help">Sign in with the follower account you invited in LibreLinkUp. Use a dedicated account for this app only — don\'t also sign in with it in the LibreLinkUp app. The app never saves your password — only a login token, encrypted on this phone. If it expires in a few months, just connect again (autofill makes it quick). The follower account can be revoked by the wearer anytime.</string>
+    <string name="section_connect">Follower sign-in</string>
+    <string name="connect_help">Use the dedicated follower account you invited — for this app only, not the LibreLinkUp app. Your password is never saved; only an encrypted login token stays on this phone. The wearer can revoke the follower anytime.</string>
     <string name="label_email">Follower email</string>
     <string name="label_password">Password</string>
     <string name="btn_connect">Connect</string>
     <string name="btn_disconnect">Disconnect</string>
     <string name="section_frequency">Collection frequency</string>
-    <string name="frequency_label">Check for new readings every</string>
+    <string name="frequency_label">Check for new readings every (15 min is the fastest background interval Android allows)</string>
     <string name="frequency_15">15 min</string>
     <string name="frequency_30">30 min</string>
     <string name="frequency_60">60 min</string>
@@ -51,21 +51,20 @@
     <string name="section_optional">Optional permissions</string>
     <string name="optional_help">These keep background collection on time. LibreBridge works without them, but readings may arrive late or have gaps.</string>
     <string name="opt_battery_title">Unrestricted battery</string>
-    <string name="opt_battery_body">Why: lets collection run on schedule in the background. Without it, Android may delay or stop collection, leaving gaps.</string>
+    <string name="opt_battery_body">Why: lets collection run on schedule in the background. Without it, Android may delay or stop collection, leaving gaps. Below, find LibreBridge in the list and choose Unrestricted.</string>
     <string name="opt_background_title">Background data</string>
     <string name="opt_background_body">Why: lets the app fetch readings while you\'re not using it. Without it, collection only happens when you open the app.</string>
     <string name="opt_mobile_title">Unrestricted mobile data</string>
     <string name="opt_mobile_body">Why: keeps collection working when Data Saver is on. Without it, checks on mobile data may be paused until Wi-Fi. Each check is tiny (a few KB).</string>
     <string name="opt_internet_title">Internet</string>
-    <string name="opt_internet_body">Needed to fetch readings from Abbott\'s cloud — this one isn\'t optional, and Android grants it automatically. Without a network connection, nothing is collected.</string>
+    <string name="opt_internet_body">Fetches readings from Abbott\'s cloud; Android grants it automatically. Details in “How it works &amp; your data”.</string>
     <string name="btn_open_this_setting">Open this setting</string>
     <string name="badge_required">Required</string>
     <string name="flow_sensor">Sensor</string>
     <string name="flow_libre_app">Libre app</string>
-    <string name="flow_cloud">Abbott cloud</string>
+    <string name="flow_bridge">LibreBridge</string>
     <string name="flow_linkup">LibreLinkUp</string>
     <string name="flow_health">Health Connect</string>
-    <string name="opt_settings_hint">Each button opens its own setting. Battery opens the optimization list — find LibreBridge and choose Unrestricted. If a button can\'t open, use App info → Mobile data &amp; Wi-Fi / App battery usage.</string>
 
     <!-- Developer menu -->
     <string name="dev_title">Developer menu</string>
@@ -83,7 +82,7 @@
 
     <string name="privacy_title">Privacy policy</string>
     <string name="privacy_body">LibreBridge writes blood glucose records to Health Connect on this device only. It never reads health data. No developer server, analytics, or ads: readings move from Abbott\'s cloud (via a LibreLinkUp follower account the wearer invited) to this phone to Health Connect, and nowhere else. The follower sign-in is encrypted with a key in this phone\'s keystore and never leaves the phone. Records can be deleted and access revoked in Health Connect settings. See \"How it works &amp; your data\" in the app for the full pathway.</string>
-    <string name="tab_connect">Connect</string>
-    <string name="tab_health">Health</string>
+    <string name="tab_connect">LibreLinkUp</string>
+    <string name="tab_health">Health Connect</string>
     <string name="tab_optional">Optional</string>
 </resources>

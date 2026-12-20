@@ -27,12 +27,13 @@ import kotlinx.coroutines.withContext
 /**
  * Single-activity plain-Views UI. First run shows the plain-language
  * pathway explanation and requires explicit agreement. Main screen is
- * 3 tabs (v0.4.0, Stitch layout): Connect (follower sign-in +
- * collection frequency), Health Connect (grant/remove write
- * permission), Optional (battery / background data / mobile data /
- * internet explanations with jumps to system settings). The version
- * label stays visible above the tab bar; tapping it 7 times opens
- * the developer menu (mock collection for review/testing).
+ * 3 tabs (v0.4.0 Stitch layout, v0.4.1 polish): LibreLinkUp
+ * (follower sign-in + collection frequency), Health Connect
+ * (grant/remove write permission), Optional (battery / background
+ * data / mobile data / internet explanations with jumps to system
+ * settings). The version label lives in the Optional tab; tapping
+ * it 7 times opens the developer menu (mock collection for
+ * review/testing).
  */
 class MainActivity : ComponentActivity() {
 

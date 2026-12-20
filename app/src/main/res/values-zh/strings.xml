@@ -1,26 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">LibreBridge</string>
-    <string name="tagline">把 Libre 血糖读数复制进 Health Connect。</string>
+    <string name="tagline">Libre 读数 → Health Connect。</string>
     <string name="version_format">版本 %1$s</string>
     <string name="btn_about">如何工作与你的数据</string>
 
     <string name="consent_title">LibreBridge 能帮你什么</string>
-    <string name="consent_body">官方 Libre 应用不会把读数同步到 Health Connect，LibreBridge 只补这一个缺口。\n\n你邀请一个单独的 LibreLinkUp 关注者账号，LibreBridge 以该关注者身份登录，把共享读数复制到本手机的 Health Connect，不去别处。\n\n它只写入血糖、从不读取健康数据，不发警报、不给医疗建议。随时可停：撤销关注者邀请、移除写入权限，或删除记录。\n\n继续即表示你同意按以上方式使用。</string>
+    <string name="consent_body">官方 Libre 应用不会把读数同步到 Health Connect，LibreBridge 只补这一个缺口。\n\n你邀请一个单独的 LibreLinkUp 关注者账号，LibreBridge 以该关注者身份登录，把共享读数复制到本手机的 Health Connect，不去别处。\n\n它只写入血糖、从不读取健康数据，不发警报、不给医疗建议。随时可停：撤销关注者邀请、移除写入权限，或删除记录。\n\n互联网是必需的：LibreBridge 从雅培云端获取读数，Android 会自动授予这一权限。没有网络时不会收集任何数据。\n\n继续即表示你同意按以上方式使用。</string>
     <string name="consent_official_link">什么是 LibreLinkUp？（雅培官方）↗</string>
     <string name="consent_official_link2">LibreLinkUp 如何工作（雅培官方）↗</string>
     <string name="btn_agree">我已了解，继续</string>
     <string name="btn_decline">暂不</string>
     <string name="btn_back">返回</string>
 
-    <string name="section_connect">连接</string>
-    <string name="connect_help">用你在 LibreLinkUp 中邀请的关注者账号登录。这个账号请只给本 app 用，不要同时在 LibreLinkUp 应用里登录它。本 app 不保存你的密码——只保留加密保存在本机的登录令牌。几个月后令牌过期时重新连接一次即可（系统自动填充很快）。关注者账号可随时由佩戴者撤销。</string>
+    <string name="section_connect">关注者登录</string>
+    <string name="connect_help">用你邀请的专用关注者账号登录——只给本 app 用，不要同时在 LibreLinkUp 应用里登录。本 app 不保存密码，只保留加密保存在本机的登录令牌。佩戴者可随时撤销关注者。</string>
     <string name="label_email">关注者邮箱</string>
     <string name="label_password">密码</string>
     <string name="btn_connect">连接</string>
     <string name="btn_disconnect">断开连接</string>
     <string name="section_frequency">采集频率</string>
-    <string name="frequency_label">每隔多久获取一次新读数</string>
+    <string name="frequency_label">每隔多久获取一次新读数（15 分钟是 Android 后台允许的最快间隔）</string>
     <string name="frequency_15">15 分钟</string>
     <string name="frequency_30">30 分钟</string>
     <string name="frequency_60">60 分钟</string>
@@ -47,21 +47,20 @@
     <string name="section_optional">可选权限</string>
     <string name="optional_help">这些让后台获取更准时。没有它们也能用，但读数可能延迟或出现空缺。</string>
     <string name="opt_battery_title">电池不受限制</string>
-    <string name="opt_battery_body">为什么：让后台获取按计划运行。否则 Android 可能延迟或停止获取，导致读数空缺。</string>
+    <string name="opt_battery_body">为什么：让后台获取按计划运行。否则 Android 可能延迟或停止获取，导致读数空缺。在下方列表中找到 LibreBridge，选「不受限制」。</string>
     <string name="opt_background_title">后台数据</string>
     <string name="opt_background_body">为什么：让你不用打开 app 也能获取读数。否则只有打开 app 时才会获取。</string>
     <string name="opt_mobile_title">移动数据不受限制</string>
     <string name="opt_mobile_body">为什么：流量节省开启时也能获取。否则用移动数据时可能暂停，等 Wi-Fi 才继续。每次获取流量很小（几 KB）。</string>
     <string name="opt_internet_title">互联网</string>
-    <string name="opt_internet_body">用于从雅培云端获取读数——这一项不是可选的，Android 会自动授予。没有网络时不会收集任何数据。</string>
+    <string name="opt_internet_body">从雅培云端获取读数，Android 自动授予。详见「如何工作与你的数据」。</string>
     <string name="btn_open_this_setting">打开这项设置</string>
     <string name="badge_required">必需</string>
     <string name="flow_sensor">传感器</string>
     <string name="flow_libre_app">Libre 应用</string>
-    <string name="flow_cloud">雅培云端</string>
+    <string name="flow_bridge">LibreBridge</string>
     <string name="flow_linkup">LibreLinkUp</string>
     <string name="flow_health">Health Connect</string>
-    <string name="opt_settings_hint">每个按钮直达各自的设置。电池按钮打开优化列表——找到 LibreBridge 选「不受限制」。按钮打不开时走应用信息 → 移动数据和 Wi-Fi / 应用电池用量。</string>
 
     <string name="dev_title">开发者菜单</string>
     <string name="dev_body">供无 LibreLinkUp 账号时审核/测试。这里模拟一次定时采集：下面这些 mock 读数（与真实数据同结构，按你的计量单位一眼假——49.9/44.4/39.9 mmol/L 或 888/777/666 mg/dL）会经与真实数据相同的管线写入 Health Connect。Mock 记录带独立 ID 前缀，删除绝不碰真实记录。</string>
@@ -78,7 +77,7 @@
 
     <string name="privacy_title">隐私政策</string>
     <string name="privacy_body">LibreBridge 只把血糖记录写进这台设备的 Health Connect，从不读取健康数据。无开发者服务器、无分析、无广告：读数从雅培云端（经佩戴者邀请的 LibreLinkUp 关注者账号）到这台手机再到 Health Connect，不去别处。关注者登录信息用本机 keystore 的密钥加密，永不离开手机。记录可在 Health Connect 设置里删除、权限可随时撤销。完整通路见 app 内「如何工作与你的数据」。</string>
-    <string name="tab_connect">连接</string>
-    <string name="tab_health">健康</string>
+    <string name="tab_connect">LibreLinkUp</string>
+    <string name="tab_health">Health Connect</string>
     <string name="tab_optional">可选</string>
 </resources>

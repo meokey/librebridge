@@ -6,7 +6,7 @@ least-privilege, no third-party cloud in between.
 把 FreeStyle Libre 血糖数据写入 Android Health Connect——只写、最小权限、
 不经第三方云中转。
 
-> **Status / 状态**: v0.4.0 (3-tab main screen — Connect / Health Connect / Optional; mock readings written in the locale's native unit so they display as exact obviously-fake values). v0.3.4: post-revoke zombie state fixed (Remove opens Health Connect settings instead of programmatic revoke). v0.3: Real LibreLinkUp follower connection (email+password once, token cached; password never saved), 15/30/60 min collection into Health Connect, main screen (Connect / Health Connect / Optional permissions), plain-language copy, adaptive icon. Consent gate with a full data-pathway
+> **Status / 状态**: v0.4.1 (UI polish: LibreLinkUp / Health Connect / Optional tabs, one-line tagline, version + dev-menu entry inside Optional, Internet-required stated before consent, pathway chain shows LibreBridge). v0.4.0: 3-tab main screen, mock readings in locale-native unit. v0.3.4: post-revoke zombie state fixed (Remove opens Health Connect settings instead of programmatic revoke). v0.3: Real LibreLinkUp follower connection (email+password once, token cached; password never saved), 15/30/60 min collection into Health Connect, main screen (Connect / Health Connect / Optional permissions), plain-language copy, adaptive icon. Consent gate with a full data-pathway
 > explanation, beautified UI, and a hidden developer menu (tap the
 > version label 7 times) that imports obviously-fake mock data
 > (888/777/666 mg/dL) through the same parse → map → write pipeline
@@ -71,7 +71,7 @@ Connect 这一环，让血糖与其它健康数据并列，也让经授权的家
    then greys out and **Remove permission** lights up.
    在 Health Connect tab 点「授予写入权限」批准（只申请写血糖）；
    授予后按钮灰掉、「移除权限」亮起。
-3b. In the Connect tab enter the dedicated follower email+password,
+3b. In the LibreLinkUp tab enter the dedicated follower email+password,
    pick a frequency, tap **Connect**. Optional tab
    explains battery/background-data/mobile-data with a settings jump.
    在连接区填专用 follower 邮箱+密码、选频率、点「连接」。可选权限

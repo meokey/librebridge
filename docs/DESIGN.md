@@ -484,3 +484,37 @@ Abbott, "How LibreLinkUp App Works" — https://www.freestyle.abbott/en-ca/suppo
   (deferred), top-tabs variant (bottom bar chosen). 采纳底部
   三 tab 与卡片组织；plain Views 实现不引新依赖；版本标签常驻
   tab 栏上方保 dev 入口；深色模式暂缓。
+
+## 13. v0.4.1: UI polish (2026-12-19)
+
+- **Disposition / 取舍**: direct edit, no Stitch/advisor round —
+  Bill's itemized feedback was specific enough; layout/copy only,
+  no behaviour change. 直接按 Bill 逐条改，未再走 Stitch。
+- **Tabs renamed / tab 改名**: Connect -> LibreLinkUp, Health ->
+  Health Connect; sign-in card title becomes "Follower sign-in" to
+  avoid duplicating the tab name. Tagline shortened to one line
+  ("Libre readings -> Health Connect.", maxLines=1). 页首一行。
+- **Version into Optional / Version 收进 Optional**: the version
+  label (7-tap developer-menu entry) moves from above the tab bar
+  into the Optional tab, giving LibreLinkUp / Health Connect tabs
+  the space. Dev entry remains reachable there. dev 入口随之在
+  Optional 内。
+- **Frequency visible / 频率露出**: connect help shortened and
+  card top margin tightened so the frequency card shows on the
+  first screen; label notes 15 min is the fastest background
+  interval Android allows (WorkManager floor; LibreLinkUp graph
+  data is 15-min granularity). 介绍精简、频率首屏可见。
+- **Internet-required before consent / 同意前明示 Internet 必需**:
+  the required-Internet explanation moves (condensed) into How it
+  works & your data, immediately before "By continuing, you agree
+  to use LibreBridge this way" — same screen serves as the consent
+  gate, so users see it before continuing. Optional tab keeps the
+  Required badge with a one-line summary, no duplicated essay.
+  The "Each button opens its own setting" hint is deleted (buttons
+  are self-evident); the battery-list instruction folds into the
+  battery item itself. 删冗余提示，电池说明并入本项。
+- **Pathway chain / 通路链**: Sensor -> Libre app -> LibreLinkUp
+  -> LibreBridge -> Health Connect. Abbott cloud node dropped to
+  save space; LibreBridge itself (bridge arch + droplet) now drawn
+  between LibreLinkUp and Health Connect. 去云节点、画上
+  LibreBridge 本身。
