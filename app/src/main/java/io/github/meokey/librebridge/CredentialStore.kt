@@ -9,6 +9,7 @@ import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
+import org.json.JSONArray
 import org.json.JSONObject
 
 /**
@@ -69,7 +70,13 @@ class CredentialStore(context: Context) {
         // Token expiry (epoch seconds, 0 = unknown) for diagnostics;
         // the token itself is never logged.
         val tokenExpiresAt: Long = 0,
+        // Every shared patient (masked name + name hash only,
+        // v0.4.8 multi-patient); patientId/masked/hash above mirror
+        // the first for older readers and the log header.
+        val patients: List<PatientRef> = emptyList(),
     )
+
+    data class PatientRef(val maskedName: String, val nameHash: String)
 
     fun saveSession(session: Session) {
         val json = JSONObject()
@@ -80,6 +87,14 @@ class CredentialStore(context: Context) {
             .put("patientMaskedName", session.patientMaskedName)
             .put("patientNameHash", session.patientNameHash)
             .put("tokenExpiresAt", session.tokenExpiresAt)
+            .put(
+                "patients",
+                JSONArray().apply {
+                    session.patients.forEach {
+                        put(JSONObject().put("m", it.maskedName).put("h", it.nameHash))
+                    }
+                },
+            )
             .toString()
         prefs.edit().putString(KEY_SESSION, encrypt(json)).apply()
     }
@@ -94,12 +109,22 @@ class CredentialStore(context: Context) {
         val patientMaskedName = json.optString("patientMaskedName")
         val patientNameHash = json.optString("patientNameHash")
         val tokenExpiresAt = json.optLong("tokenExpiresAt", 0)
+        val patientsJson = json.optJSONArray("patients")
+        val patients = if (patientsJson == null) {
+            emptyList()
+        } else {
+            (0 until patientsJson.length()).mapNotNull { i ->
+                patientsJson.optJSONObject(i)?.let {
+                    PatientRef(it.optString("m"), it.optString("h"))
+                }
+            }
+        }
         return if (token.isEmpty() || accountId.isEmpty()) {
             null
         } else {
             Session(
                 token, accountId, patientId, connectionCount,
-                patientMaskedName, patientNameHash, tokenExpiresAt,
+                patientMaskedName, patientNameHash, tokenExpiresAt, patients,
             )
         }
     }
