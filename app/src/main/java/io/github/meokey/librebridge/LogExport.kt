@@ -115,7 +115,7 @@ object LogExport {
         roundLines: List<String>,
         envLines: List<String> = emptyList(),
     ): String = buildString {
-        appendLine("LibreBridge log (anonymized: no names, ids, credentials, or glucose values)")
+        appendLine("LibreBridge log (only masked names/emails and hashed identifiers; never credentials or glucose values)")
         appendLine("version: $versionName")
         appendLine("exported: $exportedAt")
         envLines.forEach { appendLine(Anonymize.redact(it)) }
