@@ -84,6 +84,37 @@
         android:fontFamily="monospace"
         android:textSize="13sp" />
 
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/btn_refresh_log"
+            android:layout_width="0dp"
+            android:layout_height="52dp"
+            android:layout_marginEnd="6dp"
+            android:layout_weight="1"
+            android:background="@drawable/btn_secondary"
+            android:text="@string/btn_refresh_log"
+            android:textAllCaps="false"
+            android:textColor="@color/btn_secondary_text"
+            android:textSize="16sp" />
+
+        <Button
+            android:id="@+id/btn_clear_log"
+            android:layout_width="0dp"
+            android:layout_height="52dp"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:background="@drawable/btn_secondary"
+            android:text="@string/btn_clear_log"
+            android:textAllCaps="false"
+            android:textColor="@color/btn_secondary_text"
+            android:textSize="16sp" />
+    </LinearLayout>
+
     <Button
         android:id="@+id/btn_copy_log"
         android:layout_width="match_parent"

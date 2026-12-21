@@ -70,6 +70,16 @@ class LogExportTest {
     }
 
     @Test
+    fun `log retention is full with disclosed safety cap`() {
+        // No 10-round truncation: kept until manual clear.
+        assertEquals(100_000, PollStatus.HISTORY_LIMIT)
+        val many = (1..500).map {
+            PollStatus.Status(it.toLong(), ok = true, count = 1, error = null, connections = 1)
+        }
+        assertEquals(many, PollStatus.decodeHistory(PollStatus.encodeHistory(many)))
+    }
+
+    @Test
     fun `history error field keeps only short internal codes`() {
         assertEquals("no-follower", PollStatus.sanitizeError("no-follower"))
         assertEquals("HTTP 401", PollStatus.sanitizeError("HTTP 401"))

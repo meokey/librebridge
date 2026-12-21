@@ -596,3 +596,16 @@ Abbott, "How LibreLinkUp App Works" — https://www.freestyle.abbott/en-ca/suppo
   providers and their partners (covered entities/business
   associates), not an app like this. 同意页与隐私政策明示只处理
   搬运、绝不存储，按 HIPAA 隐私原则设计，但不宣称 HIPAA 认证。
+- **Full log, manual clear, live refresh / 全量 log、手动清空、
+  实时刷新** (Bill 2026-12-20 bug report): the dev log did not
+  refresh — root cause was a static snapshot taken when the menu
+  opened (display and copy both used it). Fixed: fresh read on
+  open, Refresh button, auto-refresh every 5 s while open, and
+  copy re-reads at copy time. Retention is now full until manual
+  clear (no 10-round truncation; one short line/round, ~96/day;
+  disclosed safety cap 100,000 rounds ≈ 2.8 years at 96/day).
+  Display shows the latest 100 with total count; copy exports the
+  full log. Disconnect no longer clears the log — only the manual
+  Clear log button does. 根因是打开菜单时的静态快照；现打开/
+  手动/每 5 秒/复制时均新鲜读取，全量保留至手动清空，断开
+  连接不清 log。

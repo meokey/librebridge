@@ -117,7 +117,15 @@ object PollStatus {
     private const val KEY_CONNECTIONS = "last_poll_connections"
     private const val KEY_HISTORY = "poll_history"
     const val KEY_FREQUENCY = "poll_frequency_minutes"
-    private const val HISTORY_LIMIT = 10
+
+    /**
+     * Full log retention (v0.4.4, Bill 2026-12-20): rounds are kept
+     * until the user manually clears them in the developer menu —
+     * no 10-round truncation. One short line per round at up to
+     * 96 rounds/day is tiny; this cap (~2.8 years at 96/day) only
+     * guards against unbounded growth and is disclosed in the UI.
+     */
+    const val HISTORY_LIMIT = 100_000
 
     data class Status(
         val epochSecond: Long,
@@ -163,7 +171,7 @@ object PollStatus {
         )
     }
 
-    /** Newest first, at most [HISTORY_LIMIT] entries. */
+    /** Newest first; full log until manually cleared (see cap). */
     fun history(context: Context): List<Status> =
         decodeHistory(
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -209,11 +217,25 @@ object PollStatus {
         }
     }
 
-    /** On disconnect: forget outcomes too, keep the frequency choice. */
+    /**
+     * On disconnect: forget the last-outcome line, keep the
+     * frequency choice — and keep the log. The full log is deleted
+     * only by the user's manual clear in the developer menu, never
+     * automatically (v0.4.4), so a log the user means to copy for a
+     * report cannot vanish under them.
+     */
     fun clear(context: Context) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .remove(KEY_TIME).remove(KEY_OK).remove(KEY_COUNT)
-            .remove(KEY_ERROR).remove(KEY_CONNECTIONS).remove(KEY_HISTORY)
+            .remove(KEY_ERROR).remove(KEY_CONNECTIONS)
+            .apply()
+    }
+
+    /** Manual log deletion (developer menu): history + last line. */
+    fun clearLog(context: Context) {
+        clear(context)
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .remove(KEY_HISTORY)
             .apply()
     }
 

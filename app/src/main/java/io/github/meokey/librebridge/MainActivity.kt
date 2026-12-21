@@ -462,13 +462,17 @@ connect(email.text.toString().trim(), password.text.toString())
                 report(getString(R.string.dev_deleted_mock), verifyInHealthConnect = true)
             }
         }
-        // Recent collection rounds (local only; counts and error
-        // codes, never credentials, tokens, or glucose values) so a
-        // no-data account can still prove sign-in + connection state.
+        // Full collection log (local only; counts and error codes,
+        // never credentials, tokens, or glucose values), kept until
+        // manually cleared below. Bug fixed in v0.4.4: the log used
+        // to be a static snapshot taken when the menu opened, so
+        // rounds recorded while it was open never appeared and Copy
+        // exported the stale snapshot. Now every read is fresh:
+        // on open, on Refresh, every few seconds while open, and
+        // again at copy time (full log, not just what is shown).
         val logFormat = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT)
             .withLocale(Locale.getDefault())
-        val history = PollStatus.history(this)
-        val roundLines = history.map { entry ->
+        fun roundLines(): List<String> = PollStatus.history(this).map { entry ->
             val time = logFormat.format(
                 Instant.ofEpochSecond(entry.epochSecond)
                     .atZone(ZoneId.systemDefault()),
@@ -481,16 +485,30 @@ connect(email.text.toString().trim(), password.text.toString())
             }
             "$time  $outcome  n=${entry.count}$connections"
         }
-        view.findViewById<TextView>(R.id.dev_log).text =
-            getString(R.string.dev_log_title) + "\n" + if (roundLines.isEmpty()) {
+        val logView = view.findViewById<TextView>(R.id.dev_log)
+        fun refreshLog() {
+            val lines = roundLines()
+            logView.text = getString(
+                R.string.dev_log_title, lines.size, minOf(lines.size, DEV_LOG_SHOWN),
+            ) + "\n" + if (lines.isEmpty()) {
                 getString(R.string.dev_log_empty)
             } else {
-                roundLines.joinToString("\n")
+                lines.take(DEV_LOG_SHOWN).joinToString("\n")
             }
-        // One-tap copy of the whole log for bug reports. Identifiers
-        // are anonymised (name B*** C***, patient id hash tag, masked
-        // email); glucose values are never in the log (counts only).
+        }
+        refreshLog()
+        view.findViewById<Button>(R.id.btn_refresh_log).setOnClickListener { refreshLog() }
+        view.findViewById<Button>(R.id.btn_clear_log).setOnClickListener {
+            PollStatus.clearLog(this)
+            refreshLog()
+            report(getString(R.string.dev_log_cleared))
+        }
+        // One-tap copy of the FULL log for bug reports, read fresh at
+        // copy time. Identifiers are anonymised (name B*** C***,
+        // patient id hash tag, masked email); glucose values are
+        // never in the log (counts only).
         view.findViewById<Button>(R.id.btn_copy_log).setOnClickListener {
+            refreshLog()
             val session = store.session()
             val export = LogExport.build(
                 versionName = BuildConfig.VERSION_NAME,
@@ -504,14 +522,22 @@ connect(email.text.toString().trim(), password.text.toString())
                     ?.takeIf { it.isNotEmpty() }
                     ?.let { Anonymize.maskPatientId(it) },
                 connectionCount = session?.connectionCount ?: -1,
-                roundLines = roundLines,
+                roundLines = roundLines(),
             )
             val clipboard = getSystemService(ClipboardManager::class.java)
             clipboard.setPrimaryClip(ClipData.newPlainText("LibreBridge log", export))
             report(getString(R.string.dev_log_copied))
         }
         refreshDevGate()
-        AlertDialog.Builder(this, R.style.Theme_LibreBridge_Dialog).setView(view).show()
+        val dialog = AlertDialog.Builder(this, R.style.Theme_LibreBridge_Dialog)
+            .setView(view).show()
+        // Keep the open menu's log current as new rounds land.
+        lifecycleScope.launch {
+            while (dialog.isShowing) {
+                kotlinx.coroutines.delay(DEV_LOG_REFRESH_MS)
+                if (dialog.isShowing) refreshLog()
+            }
+        }
         log("developer menu opened")
     }
 
@@ -550,6 +576,8 @@ connect(email.text.toString().trim(), password.text.toString())
         @Volatile private var revokePendingProcess = false
         private const val DEV_MENU_TAPS = 7
         private const val DEV_PREVIEW_COUNT = 4
+        private const val DEV_LOG_SHOWN = 100 // display cap; copy is full
+        private const val DEV_LOG_REFRESH_MS = 5_000L
         private const val OFFICIAL_LINK =
             "https://www.freestyle.abbott/en-ca/support/what-is-the-librelinkup-app.html"
         private const val OFFICIAL_LINK_2 =
