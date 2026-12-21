@@ -591,7 +591,7 @@ Abbott, "How LibreLinkUp App Works" — https://www.freestyle.abbott/en-ca/suppo
   (memory-only pass-through into Health Connect; only the encrypted
   login token + small status/log metadata stay on the phone), and
   that it is "designed with HIPAA privacy principles in mind —
-  minimum necessary, no storage, no sharing". Explicitly not a
+  minimum necessary, no storage". Explicitly not a
   HIPAA certification/compliance claim: HIPAA binds healthcare
   providers and their partners (covered entities/business
   associates), not an app like this. 同意页与隐私政策明示只处理
