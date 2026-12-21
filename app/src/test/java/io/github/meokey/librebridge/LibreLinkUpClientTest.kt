@@ -72,7 +72,7 @@ class LibreLinkUpClientTest {
         val patients = LibreLinkUpClient.parsePatients(json)
         assertEquals(2, patients.size)
         assertEquals("B***O C***N", patients[0].maskedName)
-        assertEquals("W***I L", patients[1].maskedName)
+        assertEquals("W***I L***", patients[1].maskedName)
         // Distinct name hashes: the per-patient gate can tell them apart.
         assertTrue(patients[0].nameHash.isNotEmpty())
         assertTrue(patients[0].nameHash != patients[1].nameHash)
