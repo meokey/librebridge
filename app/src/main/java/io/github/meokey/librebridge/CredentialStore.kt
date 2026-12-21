@@ -147,6 +147,10 @@ class CredentialStore(context: Context) {
                 KEY_ALIAS,
                 KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT,
             )
+                // 256-bit so the privacy copy's AES-256 is code-true
+                // (v0.4.9). Existing keys keep their size; only newly
+                // generated keys are affected.
+                .setKeySize(256)
                 .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
                 .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
                 .build(),

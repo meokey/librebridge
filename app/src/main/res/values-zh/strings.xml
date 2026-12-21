@@ -124,7 +124,7 @@
     <string name="csv_cancelled_stats">已取消导入——什么都没写。若导入：%1$d 条读数（%2$s 至 %3$s），%4$d 行无值、%5$d 行无效将跳过。</string>
 
     <string name="privacy_title">隐私政策</string>
-    <string name="privacy_body">医疗免责声明：LibreBridge 不是医疗设备，不用于诊断、治疗、治愈或预防任何疾病。有关医疗建议、诊断或治疗，请务必咨询合格的医疗专业人员。\n\nLibreBridge 仅向本机 Health Connect 写入血糖记录，绝不读取任何健康数据。无开发者服务器、无统计分析、无广告：读数仅从雅培云（通过 api-ca.libreview.io 的 LibreLinkUp 关注者账号）或用户手动选择的 LibreView CSV 文件直接进入 Health Connect，不发往别处。\n\n血糖数值仅经过内存处理，绝不写入本应用磁盘。密码不会被保存；本地仅使用 Android Keystore 中的 AES-GCM 密钥加密保存邮箱、会话令牌和账号哈希标识，并已禁用云备份。机主姓名核验仅保存 SHA-256 哈希和脱敏标签。日志已匿名化（不含姓名、ID、凭据或血糖数值），除非手动复制否则仅留存本机。\n\n您可以随时点击“断开连接”清除本地凭据，或在系统设置 → Health Connect 中撤销权限并删除记录。本应用与 Abbott（雅培）无关联；FreeStyle Libre、LibreLinkUp 和 LibreView 均为 Abbott 的商标。\n\n本 app 按 HIPAA 隐私原则设计——最小必要、不存储。这是一项设计承诺，不是 HIPAA 认证：HIPAA 约束的是医疗机构及其合作方，不是这类 app。\n\n完整隐私政策：https://meokey.github.io/librebridge/privacy-policy.html\n联系邮箱：appcarecentral@gmail.com</string>
+    <string name="privacy_body">医疗免责声明：LibreBridge 不是医疗设备，不用于诊断、治疗、治愈或预防任何疾病。有关医疗建议、诊断或治疗，请务必咨询合格的医疗专业人员。\n\nLibreBridge 仅向本机 Health Connect 写入血糖记录，绝不读取任何健康数据。无开发者服务器、无统计分析、无广告：读数仅从雅培云（通过 api-ca.libreview.io 的 LibreLinkUp 关注者账号）或用户手动选择的 LibreView CSV 文件直接进入 Health Connect，不发往别处。\n\n血糖数值仅经过内存处理，绝不写入本应用磁盘。密码不会被保存；本地仅使用 Android Keystore 中的 AES-GCM 密钥加密保存邮箱、会话令牌和账号哈希标识，并已禁用云备份。机主姓名核验仅保存 SHA-256 哈希和脱敏标签。日志已匿名化（仅含脱敏姓名/邮箱与哈希标识，绝不含凭据或血糖数值），除非手动复制否则仅留存本机。\n\n您可以随时点击“断开连接”清除本地凭据，或在系统设置 → Health Connect 中撤销权限并删除记录。本应用与 Abbott（雅培）无关联；FreeStyle Libre、LibreLinkUp 和 LibreView 均为 Abbott 的商标。\n\n本 app 按 HIPAA 隐私原则设计——最小必要、不存储。这是一项设计承诺，不是 HIPAA 认证：HIPAA 约束的是医疗机构及其合作方，不是这类 app。\n\n完整隐私政策：https://meokey.github.io/librebridge/privacy-policy.html\n联系邮箱：appcarecentral@gmail.com</string>
     <string name="tab_connect">LibreLinkUp</string>
     <string name="tab_health">Health Connect</string>
     <string name="tab_optional">可选</string>
@@ -150,7 +150,7 @@
     <string name="connect_reset_body">本机已有有效的登录 token。再次 Connect 会重新登录并重设 follower 连接（替换已存 token）。继续？</string>
     <string name="btn_connect_reset">重设并连接</string>
     <string name="disconnect_title">断开连接？</string>
-    <string name="disconnect_body">这会删除本机已存的登录 token 并停止采集。已写入 Health Connect 的读数保留。随时可用 follower 密码重新连接。</string>
+    <string name="disconnect_body">这会删除本机已存的邮箱、登录 token 与连接元数据并停止采集。机主姓名哈希、统计与匿名日志保留（日志可在开发者菜单清除，卸载移除全部本地数据）。已写入 Health Connect 的读数保留。随时可用 follower 密码重新连接。</string>
     <string name="csv_name_mismatch">这个文件由 %1$s 生成，与本机已确认姓名不一致，不能导入本机主人的 Health Connect。仅作统计，什么都不会写入。若已确认姓名有误，先在上方姓名 section 修改。</string>
     <string name="csv_corrupted">这个文件看起来不是 LibreView 血糖 CSV 导出，无法从中导入任何数据。</string>
     <string name="patient_line_written">%1$s：已复制 %2$d 条到 Health Connect。</string>
