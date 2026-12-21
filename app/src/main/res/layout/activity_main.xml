@@ -176,12 +176,12 @@
                 android:layout_height="wrap_content"
                 android:text="@string/section_llu_stats" />
 
-            <TextView
-                android:id="@+id/llu_stats"
-                style="@style/Body"
+            <LinearLayout
+                android:id="@+id/llu_patients"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp" />
+                android:layout_marginTop="8dp"
+                android:orientation="vertical" />
 
             <TextView
                 style="@style/Subtitle"

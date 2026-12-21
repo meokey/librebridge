@@ -793,3 +793,17 @@ Abbott, "How LibreLinkUp App Works" — https://www.freestyle.abbott/en-ca/suppo
 - **Adopted**: (1) CSV import reads streaming with a hard cap (64 KB chunks, reject once cumulative size passes 20 MB) instead of readBytes-then-check, so a huge pick cannot OOM; (2) EventLog/PollStatus appends are @Synchronized, fixing UI-vs-PollWorker read-modify-write record loss (full-until-manual-clear plus the disclosed 100k cap unchanged; no storage-engine swap — ponytail-minimal); (3) R8 minify on for release (WorkManager/Health Connect consumer rules cover the reflection surface; CI build + unit tests verify); (4) work-runtime-ktx 2.9.1 to 2.12.0; (5) explicit dataExtractionRules + fullBackupContent excluding everything (allowBackup was already false; token/log/stats never leave via cloud backup or device transfer); (6) CI mechanically checks the README status line against versionName (README had lagged at v0.4.7 while code was v0.4.8); (9) CI also builds bundleRelease — AAB and APK both unsigned artifacts, signed locally with the same keystore; the APK release flow is unchanged.
 - **Region (7) settled Canada-only (Bill 2026-12-21, reversing the redirect draft)**: api-ca.libreview.io only, no region-redirect following. Rationale: family use with accounts and data in the Canada region; one region keeps store copy, privacy policy, and the review path consistent (a Canada test account covers review), while multi-region adds unverified regional timestamp/terms variance. Copy states the Canada endpoint.
 - **Dev menu (8) not DEBUG-locked**: on-device testing and support logs depend on the menu in release builds; its risk (opens in mock mode, real writes held) is already countered by the highlighted Health Connect banner and mock-mode log lines. Disposition is the README reviewer/tester path (7 taps, mock write/delete, toggle off to resume) for the review-notes field.
+
+## 22. v0.4.12 每 patient 轮询 toggle + 数字刷新 (2026-12-21)
+
+### 中文
+
+- **需求**（Bill 2026-12-21）：LibreLinkUp collection 每 patient 行加 toggle 是否轮询该病人——同 follower 多 patient 时可停掉某人的轮询（如家人已在自己手机采集，本机不再重复拉取），不必 Disconnect 整个账号。
+- **设计**：默认开（现有行为不变）；关 = 每轮仍列 connections（UI 仍显示该 patient 与 paused 状态）但不拉 graph、不写、不计统计；按姓名 hash 持久化 paused 集，不存 patientId 新字段；log 记录 toggle 变更与每轮跳过（掩码+hash 标签）。
+- **数字刷新核查**：collection 数字经 refreshStatus→refreshImportStats 渲染；onResume 本就刷新，但切 tab 回来不刷新（setupTabs select 只切可见性）——已修为切 tab 即 refreshStatus。
+
+### English
+
+- **Need** (Bill 2026-12-21): a per-patient polling toggle in the LibreLinkUp collection section, so one shared patient can be paused (e.g. family member collecting on their own phone) without disconnecting the whole follower account.
+- **Design**: default on (existing behaviour unchanged); off still lists connections each round (UI shows the patient as paused) but fetches no graph, writes nothing, counts no statistics; the paused set persists by name hash, no new patientId field; toggle changes and per-round skips are logged (masked name + hash tag).
+- **Refresh check**: collection numbers render via refreshStatus to refreshImportStats; onResume already refreshed, tab return did not (setupTabs select only toggled visibility) — tab selection now calls refreshStatus.

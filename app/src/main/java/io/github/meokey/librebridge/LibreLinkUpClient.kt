@@ -56,6 +56,7 @@ class LibreLinkUpClient(private val store: CredentialStore) {
     fun fetchAll(
         transientEmail: String? = null,
         transientPassword: String? = null,
+        pausedHashes: Set<String> = emptySet(),
     ): List<PatientGraph> {
         var session = store.session()
         if (session == null) {
@@ -69,7 +70,7 @@ class LibreLinkUpClient(private val store: CredentialStore) {
             store.saveSession(session)
         }
         return try {
-            graphsFor(session)
+            graphsFor(session, pausedHashes)
         } catch (e: ApiException) {
             if (e.httpCode != 401 && e.httpCode != 403) throw e
             store.clearSession() // stale token: one re-login if possible
@@ -81,11 +82,14 @@ class LibreLinkUpClient(private val store: CredentialStore) {
             }
             val fresh = login(email, password)
             store.saveSession(fresh)
-            graphsFor(fresh)
+            graphsFor(fresh, pausedHashes)
         }
     }
 
-    private fun graphsFor(session: CredentialStore.Session): List<PatientGraph> {
+    private fun graphsFor(
+        session: CredentialStore.Session,
+        pausedHashes: Set<String>,
+    ): List<PatientGraph> {
         val connections = request("GET", "$BASE/llu/connections", null, session)
         val patients = parsePatients(connections)
         val first = patients.firstOrNull()
@@ -101,7 +105,9 @@ class LibreLinkUpClient(private val store: CredentialStore) {
             ),
         )
         if (patients.isEmpty()) throw NoConnectionsException()
-        return patients.map { patient ->
+        // Paused patients (v0.4.12 toggle): listed above so the UI
+        // still shows them, but no graph request is made.
+        return patients.filter { it.nameHash !in pausedHashes }.map { patient ->
             PatientGraph(
                 patient,
                 request(
