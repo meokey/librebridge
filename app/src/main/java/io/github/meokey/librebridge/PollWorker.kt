@@ -1,6 +1,7 @@
 package io.github.meokey.librebridge
 
 import android.content.Context
+import android.os.SystemClock
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -24,6 +25,8 @@ class PollWorker(context: Context, params: WorkerParameters) :
     CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
+        val startedMs = SystemClock.elapsedRealtime()
+        fun elapsed() = SystemClock.elapsedRealtime() - startedMs
         val store = CredentialStore(applicationContext)
         if (store.credentials() == null) return Result.success() // not connected
         val writer = HealthConnectWriter(applicationContext)
@@ -35,6 +38,11 @@ class PollWorker(context: Context, params: WorkerParameters) :
             val now = Instant.now()
             val points = GlucosePipeline.parseAndMap(payload, GlucosePipeline.Origin.LIBRE, now)
             if (!writer.isAvailable || !writer.hasWritePermission()) {
+                EventLog.record(
+                    applicationContext, "round",
+                    "fetched points=${points.size} written=0 no-hc-permission " +
+                        "endpoint=api-ca attempt=$runAttemptCount ms=${elapsed()}",
+                )
                 PollStatus.record(
                     applicationContext, ok = false, count = points.size,
                     error = "health-connect",
@@ -43,12 +51,23 @@ class PollWorker(context: Context, params: WorkerParameters) :
                 return Result.success() // user action needed; retrying will not help
             }
             val written = writer.write(points)
+            EventLog.record(
+                applicationContext, "round",
+                "ok points=${points.size} written=$written " +
+                    "conn=${store.session()?.connectionCount ?: -1} " +
+                    "endpoint=api-ca attempt=$runAttemptCount ms=${elapsed()} " +
+                    "uptimeMin=${SystemClock.elapsedRealtime() / 60_000}",
+            )
             PollStatus.record(
                 applicationContext, ok = true, count = written, error = null,
                 connections = store.session()?.connectionCount ?: -1,
             )
             Result.success()
         } catch (e: LibreLinkUpClient.NoConnectionsException) {
+            EventLog.record(
+                applicationContext, "round",
+                "no-follower conn=0 endpoint=api-ca attempt=$runAttemptCount ms=${elapsed()}",
+            )
             // Signed in, nobody sharing yet: not a failure. Next
             // scheduled run re-checks connections with the token.
             PollStatus.record(
@@ -57,6 +76,10 @@ class PollWorker(context: Context, params: WorkerParameters) :
             )
             Result.success()
         } catch (e: SecurityException) {
+            EventLog.record(
+                applicationContext, "round",
+                "hc-refused SecurityException ms=${elapsed()}",
+            )
             // Platform refused despite the granted list (post-revoke
             // zombie state). Do not retry and do not persist a
             // marker: a full app restart is the cure, and the UI
@@ -64,9 +87,19 @@ class PollWorker(context: Context, params: WorkerParameters) :
             PollStatus.record(applicationContext, ok = false, count = 0, error = "health-connect")
             Result.success()
         } catch (e: LibreLinkUpClient.AuthException) {
+            EventLog.record(
+                applicationContext, "round",
+                "auth-failed ${e.javaClass.simpleName} endpoint=api-ca " +
+                    "attempt=$runAttemptCount ms=${elapsed()}",
+            )
             PollStatus.record(applicationContext, ok = false, count = 0, error = "auth")
             Result.success() // bad sign-in: wait for the user, do not hammer login
         } catch (e: Exception) {
+            EventLog.record(
+                applicationContext, "round",
+                "error ${(e as? LibreLinkUpClient.ApiException)?.let { "http-${it.httpCode}" } ?: e.javaClass.simpleName} " +
+                    "endpoint=api-ca attempt=$runAttemptCount ms=${elapsed()} retrying",
+            )
             PollStatus.record(
                 applicationContext, ok = false, count = 0,
                 error = (e as? LibreLinkUpClient.ApiException)?.let { "http-${it.httpCode}" }
@@ -95,10 +128,12 @@ class PollWorker(context: Context, params: WorkerParameters) :
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(
                 WORK_NAME, ExistingPeriodicWorkPolicy.UPDATE, request,
             )
+            EventLog.record(context, "schedule", "poll scheduled every ${frequencyMinutes}min")
         }
 
         fun cancel(context: Context) {
             WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)
+            EventLog.record(context, "schedule", "poll cancelled")
         }
     }
 }
@@ -117,7 +152,15 @@ object PollStatus {
     private const val KEY_CONNECTIONS = "last_poll_connections"
     private const val KEY_HISTORY = "poll_history"
     const val KEY_FREQUENCY = "poll_frequency_minutes"
-    private const val HISTORY_LIMIT = 10
+
+    /**
+     * Full log retention (v0.4.4, Bill 2026-12-20): rounds are kept
+     * until the user manually clears them in the developer menu —
+     * no 10-round truncation. One short line per round at up to
+     * 96 rounds/day is tiny; this cap (~2.8 years at 96/day) only
+     * guards against unbounded growth and is disclosed in the UI.
+     */
+    const val HISTORY_LIMIT = 100_000
 
     data class Status(
         val epochSecond: Long,
@@ -135,14 +178,16 @@ object PollStatus {
         connections: Int = -1,
     ) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val status = Status(Instant.now().epochSecond, ok, count, error, connections)
+        val status = Status(
+            Instant.now().epochSecond, ok, count, sanitizeError(error), connections,
+        )
         val history = (listOf(status) + decodeHistory(prefs.getString(KEY_HISTORY, null)))
             .take(HISTORY_LIMIT)
         prefs.edit()
             .putLong(KEY_TIME, status.epochSecond)
             .putBoolean(KEY_OK, ok)
             .putInt(KEY_COUNT, count)
-            .putString(KEY_ERROR, error)
+            .putString(KEY_ERROR, status.error)
             .putInt(KEY_CONNECTIONS, connections)
             .putString(KEY_HISTORY, encodeHistory(history))
             .apply()
@@ -161,12 +206,21 @@ object PollStatus {
         )
     }
 
-    /** Newest first, at most [HISTORY_LIMIT] entries. */
+    /** Newest first; full log until manually cleared (see cap). */
     fun history(context: Context): List<Status> =
         decodeHistory(
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                 .getString(KEY_HISTORY, null),
         )
+
+    /**
+     * History stores error codes only. Anything that is not a short
+     * internal token ("no-follower", "HTTP 401", an exception class
+     * name) is dropped, so free text carrying PII can never enter
+     * the log by accident (v0.4.4).
+     */
+    fun sanitizeError(error: String?): String? =
+        error?.takeIf { it.length <= 40 && it.all { c -> c.isLetterOrDigit() || c in " -_." } }
 
     // One line per entry: epoch|ok|count|error|connections.
     // Error codes are internal tokens (no separators), so this stays
@@ -198,11 +252,26 @@ object PollStatus {
         }
     }
 
-    /** On disconnect: forget outcomes too, keep the frequency choice. */
+    /**
+     * On disconnect: forget the last-outcome line, keep the
+     * frequency choice — and keep the log. The full log is deleted
+     * only by the user's manual clear in the developer menu, never
+     * automatically (v0.4.4), so a log the user means to copy for a
+     * report cannot vanish under them.
+     */
     fun clear(context: Context) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .remove(KEY_TIME).remove(KEY_OK).remove(KEY_COUNT)
-            .remove(KEY_ERROR).remove(KEY_CONNECTIONS).remove(KEY_HISTORY)
+            .remove(KEY_ERROR).remove(KEY_CONNECTIONS)
+            .apply()
+    }
+
+    /** Manual log deletion (developer menu): history + last line. */
+    fun clearLog(context: Context) {
+        clear(context)
+        EventLog.clear(context)
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .remove(KEY_HISTORY)
             .apply()
     }
 

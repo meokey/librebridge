@@ -67,9 +67,13 @@ class LibreLinkUpClient(private val store: CredentialStore) {
     private fun graphFor(session: CredentialStore.Session): String {
         if (session.patientId.isNotEmpty()) return graph(session)
         val connections = request("GET", "$BASE/llu/connections", null, session)
-        val (count, patientId) = parseConnections(connections)
-        if (count == 0 || patientId == null) throw NoConnectionsException()
-        val updated = session.copy(patientId = patientId, connectionCount = count)
+        val info = parseConnectionInfo(connections)
+        if (info.count == 0 || info.patientId == null) throw NoConnectionsException()
+        val updated = session.copy(
+            patientId = info.patientId,
+            connectionCount = info.count,
+            patientMaskedName = info.maskedName,
+        )
         store.saveSession(updated)
         return graph(updated)
     }
@@ -83,8 +87,12 @@ class LibreLinkUpClient(private val store: CredentialStore) {
         val parsed = parseLogin(response)
             ?: throw AuthException("login response not recognised (terms action may be required in the official app)")
         val connections = request("GET", "$BASE/llu/connections", null, parsed)
-        val (count, patientId) = parseConnections(connections)
-        return parsed.copy(patientId = patientId.orEmpty(), connectionCount = count)
+        val info = parseConnectionInfo(connections)
+        return parsed.copy(
+            patientId = info.patientId.orEmpty(),
+            connectionCount = info.count,
+            patientMaskedName = info.maskedName,
+        )
     }
 
     private fun graph(session: CredentialStore.Session): String =
@@ -146,10 +154,14 @@ class LibreLinkUpClient(private val store: CredentialStore) {
             val data = runCatching { JSONObject(json).optJSONObject("data") }.getOrNull()
                 ?: return null
             // Region redirect / terms step: data carries no authTicket.
-            val token = data.optJSONObject("authTicket")?.optString("token").orEmpty()
+            val ticket = data.optJSONObject("authTicket")
+            val token = ticket?.optString("token").orEmpty()
+            val expiresAt = ticket?.optLong("expires", 0) ?: 0
             val userId = data.optJSONObject("user")?.optString("id").orEmpty()
             if (token.isEmpty() || userId.isEmpty()) return null
-            return CredentialStore.Session(token, accountIdFor(userId), patientId = "")
+            return CredentialStore.Session(
+                token, accountIdFor(userId), patientId = "", tokenExpiresAt = expiresAt,
+            )
         }
 
         /** First connection's patientId, or null when none is shared. */
@@ -161,18 +173,38 @@ class LibreLinkUpClient(private val store: CredentialStore) {
          * connections"; 0 with a null patientId is the signed-in
          * waiting state, not an error.
          */
-        fun parseConnections(json: String): Pair<Int, String?> {
+        fun parseConnections(json: String): Pair<Int, String?> =
+            parseConnectionInfo(json).let { it.count to it.patientId }
+
+        /** First shared connection, with the name already anonymised. */
+        data class ConnectionInfo(
+            val count: Int,
+            val patientId: String?,
+            val maskedName: String,
+        )
+
+        fun parseConnectionInfo(json: String): ConnectionInfo {
             val data = runCatching { JSONObject(json).optJSONArray("data") }.getOrNull()
-                ?: return 0 to null
+                ?: return ConnectionInfo(0, null, "")
             var count = 0
             var firstPatientId: String? = null
+            var maskedName = ""
             for (i in 0 until data.length()) {
-                val patientId = data.optJSONObject(i)?.optString("patientId")
-                    ?.takeIf { it.isNotEmpty() } ?: continue
+                val entry = data.optJSONObject(i) ?: continue
+                val patientId = entry.optString("patientId")
+                    .takeIf { it.isNotEmpty() } ?: continue
                 count++
-                if (firstPatientId == null) firstPatientId = patientId
+                if (firstPatientId == null) {
+                    firstPatientId = patientId
+                    // Anonymise at parse time: the real name is
+                    // never stored, shown, or logged (v0.4.4).
+                    maskedName = Anonymize.maskName(
+                        listOf(entry.optString("firstName"), entry.optString("lastName"))
+                            .filter { it.isNotBlank() }.joinToString(" "),
+                    )
+                }
             }
-            return count to firstPatientId
+            return ConnectionInfo(count, firstPatientId, maskedName)
         }
     }
 }

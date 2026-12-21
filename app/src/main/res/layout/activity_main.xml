@@ -467,22 +467,22 @@
         android:padding="6dp">
 
         <Button
-            android:id="@+id/tab_btn_connect"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:minHeight="52dp"
-            android:text="@string/tab_connect"
-            android:textAllCaps="false"
-            android:textSize="15sp" />
-
-        <Button
             android:id="@+id/tab_btn_health"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:minHeight="52dp"
             android:text="@string/tab_health"
+            android:textAllCaps="false"
+            android:textSize="15sp" />
+
+        <Button
+            android:id="@+id/tab_btn_connect"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:minHeight="52dp"
+            android:text="@string/tab_connect"
             android:textAllCaps="false"
             android:textSize="15sp" />
 
