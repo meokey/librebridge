@@ -1,0 +1,80 @@
+package io.github.meokey.librebridge
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class LogExportTest {
+
+    @Test
+    fun `names keep first letters only`() {
+        assertEquals("B*** C***", Anonymize.maskName("Bill Chen"))
+        assertEquals("W***", Anonymize.maskName("  Weiwei "))
+        assertEquals("", Anonymize.maskName(""))
+    }
+
+    @Test
+    fun `emails are masked`() {
+        assertEquals("b***@e***.com", Anonymize.maskEmail("bill@example.com"))
+        assertEquals("***", Anonymize.maskEmail("not-an-email"))
+    }
+
+    @Test
+    fun `patient id becomes a stable hash tag`() {
+        val tag = Anonymize.maskPatientId("patient-123")
+        assertTrue(tag.matches(Regex("patient#[0-9a-f]{8}")))
+        assertEquals(tag, Anonymize.maskPatientId("patient-123"))
+        assertFalse(tag.contains("patient-123"))
+        assertEquals("patient#none", Anonymize.maskPatientId(""))
+    }
+
+    @Test
+    fun `redact scrubs emails uuids and long tokens`() {
+        val dirty = "fail for bill@example.com id " +
+            "00000000-0000-4000-8000-000000000001 token abcdefghijklmnopqrstuvwxyz012345"
+        val clean = Anonymize.redact(dirty)
+        assertFalse(clean.contains("bill@example.com"))
+        assertFalse(clean.contains("00000000"))
+        assertFalse(clean.contains("abcdefghijklmnopqrstuvwxyz"))
+        assertTrue(clean.contains("b***@e***.com"))
+    }
+
+    @Test
+    fun `export contains no raw identifiers or values`() {
+        val export = LogExport.build(
+            versionName = "0.4.4",
+            exportedAt = "2026-12-20T22:30:00-05:00",
+            maskedFollowerEmail = Anonymize.maskEmail("bill@example.com"),
+            maskedPatientName = Anonymize.maskName("Bill Chen"),
+            maskedPatientId = Anonymize.maskPatientId("patient-123"),
+            connectionCount = 1,
+            roundLines = listOf("12/20/26, 10:15 PM  ok  n=12 conn=1"),
+        )
+        assertTrue(export.contains("B*** C***"))
+        assertTrue(export.contains("b***@e***.com"))
+        assertFalse(export.contains("Bill"))
+        assertFalse(export.contains("patient-123"))
+        assertFalse(export.contains("example.com"))
+    }
+
+    @Test
+    fun `connections parse anonymises the name at parse time`() {
+        val json = """{"status":0,"data":[{"patientId":"p1",""" +
+            """"firstName":"Bill","lastName":"Chen"}]}"""
+        val info = LibreLinkUpClient.parseConnectionInfo(json)
+        assertEquals(1, info.count)
+        assertEquals("p1", info.patientId)
+        assertEquals("B*** C***", info.maskedName)
+    }
+
+    @Test
+    fun `history error field keeps only short internal codes`() {
+        assertEquals("no-follower", PollStatus.sanitizeError("no-follower"))
+        assertEquals("HTTP 401", PollStatus.sanitizeError("HTTP 401"))
+        assertNull(PollStatus.sanitizeError("user bill@example.com failed"))
+        assertNull(PollStatus.sanitizeError("x".repeat(41)))
+        assertNull(PollStatus.sanitizeError(null))
+    }
+}

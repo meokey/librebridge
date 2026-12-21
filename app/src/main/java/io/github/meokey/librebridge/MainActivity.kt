@@ -1,6 +1,8 @@
 package io.github.meokey.librebridge
 
 import android.app.AlertDialog
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -425,7 +427,6 @@ connect(email.text.toString().trim(), password.text.toString())
 
         val writeButton = view.findViewById<Button>(R.id.btn_import_mock)
         val deleteButton = view.findViewById<Button>(R.id.btn_delete_mock)
-        val legacyButton = view.findViewById<Button>(R.id.btn_delete_legacy)
         // No write permission -> Write/Delete greyed, no long
         // technical explanation. Rechecked on open and after ops.
         fun refreshDevGate() {
@@ -433,7 +434,6 @@ connect(email.text.toString().trim(), password.text.toString())
                 val enabled = effectiveWritePermission()
                 writeButton.isEnabled = enabled
                 deleteButton.isEnabled = enabled
-                legacyButton.isEnabled = enabled
             }
         }
         fun devFailure(e: Throwable) {
@@ -462,35 +462,54 @@ connect(email.text.toString().trim(), password.text.toString())
                 report(getString(R.string.dev_deleted_mock), verifyInHealthConnect = true)
             }
         }
-        legacyButton.setOnClickListener {
-            deleteByPrefix(LEGACY_SYNTHETIC_PREFIX, ::devFailure) {
-                report(getString(R.string.dev_deleted_legacy), verifyInHealthConnect = true)
-            }
-        }
         // Recent collection rounds (local only; counts and error
         // codes, never credentials, tokens, or glucose values) so a
         // no-data account can still prove sign-in + connection state.
         val logFormat = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT)
             .withLocale(Locale.getDefault())
         val history = PollStatus.history(this)
+        val roundLines = history.map { entry ->
+            val time = logFormat.format(
+                Instant.ofEpochSecond(entry.epochSecond)
+                    .atZone(ZoneId.systemDefault()),
+            )
+            val outcome = if (entry.ok) "ok" else (entry.error ?: "error")
+            val connections = if (entry.connections >= 0) {
+                " conn=${entry.connections}"
+            } else {
+                ""
+            }
+            "$time  $outcome  n=${entry.count}$connections"
+        }
         view.findViewById<TextView>(R.id.dev_log).text =
-            getString(R.string.dev_log_title) + "\n" + if (history.isEmpty()) {
+            getString(R.string.dev_log_title) + "\n" + if (roundLines.isEmpty()) {
                 getString(R.string.dev_log_empty)
             } else {
-                history.joinToString("\n") { entry ->
-                    val time = logFormat.format(
-                        Instant.ofEpochSecond(entry.epochSecond)
-                            .atZone(ZoneId.systemDefault()),
-                    )
-                    val outcome = if (entry.ok) "ok" else (entry.error ?: "error")
-                    val connections = if (entry.connections >= 0) {
-                        " conn=${entry.connections}"
-                    } else {
-                        ""
-                    }
-                    "$time  $outcome  n=${entry.count}$connections"
-                }
+                roundLines.joinToString("\n")
             }
+        // One-tap copy of the whole log for bug reports. Identifiers
+        // are anonymised (name B*** C***, patient id hash tag, masked
+        // email); glucose values are never in the log (counts only).
+        view.findViewById<Button>(R.id.btn_copy_log).setOnClickListener {
+            val session = store.session()
+            val export = LogExport.build(
+                versionName = BuildConfig.VERSION_NAME,
+                exportedAt = DateTimeFormatter.ISO_OFFSET_DATE_TIME.format(
+                    Instant.now().atZone(ZoneId.systemDefault()),
+                ),
+                maskedFollowerEmail = store.credentials()?.email
+                    ?.let { Anonymize.maskEmail(it) },
+                maskedPatientName = session?.patientMaskedName,
+                maskedPatientId = session?.patientId
+                    ?.takeIf { it.isNotEmpty() }
+                    ?.let { Anonymize.maskPatientId(it) },
+                connectionCount = session?.connectionCount ?: -1,
+                roundLines = roundLines,
+            )
+            val clipboard = getSystemService(ClipboardManager::class.java)
+            clipboard.setPrimaryClip(ClipData.newPlainText("LibreBridge log", export))
+            report(getString(R.string.dev_log_copied))
+        }
         refreshDevGate()
         AlertDialog.Builder(this, R.style.Theme_LibreBridge_Dialog).setView(view).show()
         log("developer menu opened")
@@ -507,7 +526,8 @@ connect(email.text.toString().trim(), password.text.toString())
         }
     }
 
-    private fun log(message: String) = Log.i(TAG, message)
+    // Logcat gets the same anonymisation as the exported log.
+    private fun log(message: String) = Log.i(TAG, Anonymize.redact(message))
 
     data class PermissionButtons(val grantEnabled: Boolean, val revokeEnabled: Boolean)
 
@@ -530,7 +550,6 @@ connect(email.text.toString().trim(), password.text.toString())
         @Volatile private var revokePendingProcess = false
         private const val DEV_MENU_TAPS = 7
         private const val DEV_PREVIEW_COUNT = 4
-        private const val LEGACY_SYNTHETIC_PREFIX = "synthetic"
         private const val OFFICIAL_LINK =
             "https://www.freestyle.abbott/en-ca/support/what-is-the-librelinkup-app.html"
         private const val OFFICIAL_LINK_2 =

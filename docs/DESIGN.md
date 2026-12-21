@@ -561,3 +561,38 @@ Abbott, "How LibreLinkUp App Works" — https://www.freestyle.abbott/en-ca/suppo
   connection count) — local only, never credentials, tokens, or
   glucose values. Disconnect clears the history. dev 菜单可看最近
   10 轮 log，只有条数与错误码。
+
+## 16. v0.4.4 log copy + anonymisation + no-storage copy (2026-12-20)
+
+- **One-tap log copy / 一键复制 log**: developer menu gains "Copy
+  full log (anonymised)" (clipboard) for copy/paste bug reports:
+  version, export time, masked follower email, masked patient name +
+  patient-id hash tag, connection count, and the recent-round lines.
+  The v0.1 legacy synthetic-data delete button/function is removed
+  to make room (mock delete stays; v0.1 records, if any remain, are
+  deletable in Health Connect settings). dev 菜单加一键复制全部
+  log，删 v0.1 legacy 删除按钮腾地方。
+- **Anonymisation audit + layer / 匿名化审计与层**: audit found the
+  round history/log already carried only counts and internal error
+  codes, names were never parsed, and response bodies never enter
+  errors. v0.4.4 adds an explicit layer so exports stay safe by
+  construction: names masked at parse time ("Bill Chen" ->
+  "B*** C***", real name never stored/shown/logged), patient id as
+  SHA-256 hash tag (`patient#xxxxxxxx`), email masked
+  (`b***@e***.com`), free text scrubbed (emails/UUIDs/long tokens)
+  before logcat or export, history error field restricted to short
+  internal codes, glucose values never logged (counts only). Main UI
+  on the owner's phone may show real values; exported text may not.
+  姓名解析时即匿名、patient id 哈希标签、邮箱掩码、自由文本
+  scrub、血糖值永不入 log。
+- **Handles/moves, never stores + HIPAA wording / 只搬运不存储与
+  HIPAA 措辞**: consent screen and privacy policy state prominently
+  that LibreBridge handles and moves readings but never stores them
+  (memory-only pass-through into Health Connect; only the encrypted
+  login token + small status/log metadata stay on the phone), and
+  that it is "designed with HIPAA privacy principles in mind —
+  minimum necessary, no storage, no sharing". Explicitly not a
+  HIPAA certification/compliance claim: HIPAA binds healthcare
+  providers and their partners (covered entities/business
+  associates), not an app like this. 同意页与隐私政策明示只处理
+  搬运、绝不存储，按 HIPAA 隐私原则设计，但不宣称 HIPAA 认证。

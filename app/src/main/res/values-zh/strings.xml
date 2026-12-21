@@ -6,7 +6,7 @@
     <string name="btn_about">如何工作与你的数据</string>
 
     <string name="consent_title">LibreBridge 能帮你什么</string>
-    <string name="consent_body">官方 Libre 应用不会把读数同步到 Health Connect，LibreBridge 只补这一个缺口。\n\n你邀请一个单独的 LibreLinkUp 关注者账号，LibreBridge 以该关注者身份登录，把共享读数复制到本手机的 Health Connect，不去别处。\n\n它只写入血糖、从不读取健康数据，不发警报、不给医疗建议。随时可停：撤销关注者邀请、移除写入权限，或删除记录。\n\n互联网是必需的：LibreBridge 从雅培云端获取读数，Android 会自动授予这一权限。没有网络时不会收集任何数据。\n\n继续即表示你同意按以上方式使用。</string>
+    <string name="consent_body">官方 Libre 应用不会把读数同步到 Health Connect，LibreBridge 只补这一个缺口。\n\n你邀请一个单独的 LibreLinkUp 关注者账号，LibreBridge 以该关注者身份登录，把共享读数复制到本手机的 Health Connect，不去别处。\n\n它只写入血糖、从不读取健康数据，不发警报、不给医疗建议。随时可停：撤销关注者邀请、移除写入权限，或删除记录。\n\nLibreBridge 只处理和搬运你的读数，绝不存储：每批读数只经内存写入 Health Connect，血糖数据从不落盘、不发往别处；本机只保留加密的登录令牌和少量状态/log 元数据。本 app 按 HIPAA 隐私原则设计——最小必要、不存储、不分享。这是一项设计承诺，不是 HIPAA 认证：HIPAA 约束的是医疗机构及其合作方，不是这类 app。\n\n互联网是必需的：LibreBridge 从雅培云端获取读数，Android 会自动授予这一权限。没有网络时不会收集任何数据。\n\n继续即表示你同意按以上方式使用。</string>
     <string name="consent_official_link">什么是 LibreLinkUp？（雅培官方）↗</string>
     <string name="consent_official_link2">LibreLinkUp 如何工作（雅培官方）↗</string>
     <string name="btn_agree">我已了解，继续</string>
@@ -74,18 +74,18 @@
     <string name="dev_mock_list_title">待写入的 mock 读数（12 条中的最近 %1$d 条）：</string>
     <string name="btn_import_mock">写入 mock 读数</string>
     <string name="btn_delete_mock">删除 mock 读数</string>
-    <string name="btn_delete_legacy">删除 v0.1 合成数据</string>
     <string name="dev_imported">已写入 %1$d 条 mock 记录。本 app 读不回 Health Connect，请手动检查：设置 → Health Connect → 血糖 → LibreBridge。</string>
     <string name="dev_deleted_mock">Mock 记录已删除，未触碰真实记录。</string>
-    <string name="dev_deleted_legacy">v0.1 合成记录已删除。</string>
     <string name="dev_restart_hint">权限显示已授予但 Health Connect 拒绝写入——请完全关闭并重开 LibreBridge 后再试。</string>
     <string name="dev_failed">失败：%1$s</string>
     <string name="btn_open_health_connect">打开 Health Connect 检查</string>
-    <string name="dev_log_title">最近采集轮次（最新在前；只有条数和错误码）：</string>
+    <string name="dev_log_title">最近采集轮次（最新在前；只有条数和错误码，标识已匿名）：</string>
     <string name="dev_log_empty">尚无采集轮次记录。</string>
+    <string name="btn_copy_log">一键复制全部 log（已匿名）</string>
+    <string name="dev_log_copied">Log 已复制——已匿名（无姓名、ID、凭据、血糖值），可直接粘贴回报。</string>
 
     <string name="privacy_title">隐私政策</string>
-    <string name="privacy_body">LibreBridge 只把血糖记录写进这台设备的 Health Connect，从不读取健康数据。无开发者服务器、无分析、无广告：读数从雅培云端（经佩戴者邀请的 LibreLinkUp 关注者账号）到这台手机再到 Health Connect，不去别处。关注者登录信息用本机 keystore 的密钥加密，永不离开手机。记录可在 Health Connect 设置里删除、权限可随时撤销。完整通路见 app 内「如何工作与你的数据」。</string>
+    <string name="privacy_body">LibreBridge 只把血糖记录写进这台设备的 Health Connect，从不读取健康数据。无开发者服务器、无分析、无广告：读数从雅培云端（经佩戴者邀请的 LibreLinkUp 关注者账号）到这台手机再到 Health Connect，不去别处。LibreBridge 只处理和搬运读数、绝不存储——血糖数据只经内存、从不落盘；本机只保留加密的登录令牌和少量状态/log 元数据，log 一律匿名（无姓名、ID、凭据、血糖值）。按 HIPAA 隐私原则设计（最小必要、不存储、不分享）——是设计承诺，不是 HIPAA 认证。关注者登录信息用本机 keystore 的密钥加密，永不离开手机。记录可在 Health Connect 设置里删除、权限可随时撤销。完整通路见 app 内「如何工作与你的数据」。</string>
     <string name="tab_connect">LibreLinkUp</string>
     <string name="tab_health">Health Connect</string>
     <string name="tab_optional">可选</string>

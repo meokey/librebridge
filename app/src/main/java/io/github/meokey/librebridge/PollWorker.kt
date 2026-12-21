@@ -135,14 +135,16 @@ object PollStatus {
         connections: Int = -1,
     ) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val status = Status(Instant.now().epochSecond, ok, count, error, connections)
+        val status = Status(
+            Instant.now().epochSecond, ok, count, sanitizeError(error), connections,
+        )
         val history = (listOf(status) + decodeHistory(prefs.getString(KEY_HISTORY, null)))
             .take(HISTORY_LIMIT)
         prefs.edit()
             .putLong(KEY_TIME, status.epochSecond)
             .putBoolean(KEY_OK, ok)
             .putInt(KEY_COUNT, count)
-            .putString(KEY_ERROR, error)
+            .putString(KEY_ERROR, status.error)
             .putInt(KEY_CONNECTIONS, connections)
             .putString(KEY_HISTORY, encodeHistory(history))
             .apply()
@@ -167,6 +169,15 @@ object PollStatus {
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                 .getString(KEY_HISTORY, null),
         )
+
+    /**
+     * History stores error codes only. Anything that is not a short
+     * internal token ("no-follower", "HTTP 401", an exception class
+     * name) is dropped, so free text carrying PII can never enter
+     * the log by accident (v0.4.4).
+     */
+    fun sanitizeError(error: String?): String? =
+        error?.takeIf { it.length <= 40 && it.all { c -> c.isLetterOrDigit() || c in " -_." } }
 
     // One line per entry: epoch|ok|count|error|connections.
     // Error codes are internal tokens (no separators), so this stays

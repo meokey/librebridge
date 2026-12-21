@@ -57,17 +57,6 @@
         android:textSize="16sp" />
 
     <Button
-        android:id="@+id/btn_delete_legacy"
-        android:layout_width="match_parent"
-        android:layout_height="52dp"
-        android:layout_marginTop="12dp"
-        android:background="@drawable/btn_secondary"
-        android:text="@string/btn_delete_legacy"
-        android:textAllCaps="false"
-        android:textColor="@color/btn_secondary_text"
-        android:textSize="16sp" />
-
-    <Button
         android:id="@+id/btn_open_health_connect"
         android:layout_width="match_parent"
         android:layout_height="52dp"
@@ -94,5 +83,16 @@
         android:layout_marginTop="16dp"
         android:fontFamily="monospace"
         android:textSize="13sp" />
+
+    <Button
+        android:id="@+id/btn_copy_log"
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/btn_secondary"
+        android:text="@string/btn_copy_log"
+        android:textAllCaps="false"
+        android:textColor="@color/btn_secondary_text"
+        android:textSize="16sp" />
 </LinearLayout>
 </ScrollView>
