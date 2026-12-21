@@ -145,6 +145,9 @@
     <string name="name_dialog_body">Enter the first and last name exactly as on the Abbott / LibreView account. Only a hash is stored — never the name itself.</string>
     <string name="label_first_name">First name</string>
     <string name="label_last_name">Last name</string>
+    <string name="hint_first_name">First name (as on the Abbott account)</string>
+    <string name="hint_last_name">Last name (as on the Abbott account)</string>
+    <string name="import_blocked_name">Confirm the phone owner\'s name first (Health Connect tab) - importing is disabled until then, so readings cannot land in the wrong person\'s Health Connect.</string>
     <string name="btn_name_save">Save</string>
     <string name="btn_cancel">Cancel</string>
     <string name="mock_banner">MOCK MODE — real readings are statistics only, not written</string>

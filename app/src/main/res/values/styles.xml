@@ -33,6 +33,9 @@
     <style name="Theme.LibreBridge.Dialog" parent="@android:style/Theme.Material.Light.Dialog.Alert">
         <item name="android:windowBackground">@color/card</item>
         <item name="android:textColorPrimary">@color/text_primary</item>
+        <item name="android:textColorSecondary">@color/text_secondary</item>
+        <item name="android:textColorHint">@color/text_secondary</item>
+        <item name="android:editTextColor">@color/text_primary</item>
         <item name="android:colorAccent">@color/primary</item>
     </style>
     <style name="Input">
