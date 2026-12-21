@@ -116,19 +116,24 @@ compileSdk/targetSdk 37（Android 17），minSdk 26。发版签名由 CI secrets
 
 ## Roadmap / 路线图
 
-- Current (v0.4.10): Canada-only LibreLinkUp follower sync
+- Current (v0.4.13): Canada-only LibreLinkUp follower sync
   (api-ca.libreview.io) + LibreView CSV import, owner-name gate,
-  multi-patient gating, write-only Health Connect.
-  / 现状（v0.4.10）：仅加拿大区 LibreLinkUp follower 同步
+  multi-patient gating with per-patient polling toggles,
+  write-only Health Connect. A real shared connection was
+  verified on device (statistics-only on a non-owner phone,
+  nothing written). Play internal-testing materials are ready
+  and awaiting upload.
+  / 现状（v0.4.13）：仅加拿大区 LibreLinkUp follower 同步
   （api-ca.libreview.io）+ LibreView CSV 导入、机主姓名闸、
-  多 patient 分别过闸、只写 Health Connect。
-- Next: verify Canadian FactoryTimestamp format and end-to-end
-  real-data write on a real account; Play internal-testing
-  distribution. Server-side archive polling (the "+3" leg) is a
-  separate transitional piece, not part of this app.
-  / 下一步：真账号验证加拿大 FactoryTimestamp 格式与真实数据
-  端到端写入；Play internal 轨分发。服务端归档轮询（「+3」腿）
-  是独立的过渡件，不属于本 app。
+  多 patient 分别过闸+逐 patient 轮询开关、只写 Health
+  Connect。真实共享连接已真机验证（非机主手机上只统计、
+  不写入）。Play internal 材料齐备，待上传。
+- Next: end-to-end real-data write on the wearer's phone via
+  Play internal testing. Server-side archive polling (the "+3"
+  leg) is a separate transitional piece, not part of this app.
+  / 下一步：经 Play internal 在佩戴者手机上验证真实数据
+  端到端写入。服务端归档轮询（「+3」腿）是独立的过渡件，
+  不属于本 app。
 - History: v0.1 synthetic prototype → v0.2 consent gate + dev
   mock → v0.3 real follower connection + scheduled collection →
   v0.4 tabs, CSV import, identity gate, multi-patient.
