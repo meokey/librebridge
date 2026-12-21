@@ -741,9 +741,20 @@ class MainActivity : ComponentActivity() {
             val parsed = runCatching {
                 withContext(Dispatchers.IO) {
                     val text = contentResolver.openInputStream(uri)?.use { input ->
-                        val bytes = input.readBytes()
-                        require(bytes.size <= CSV_MAX_BYTES) { "file too large" }
-                        bytes.toString(Charsets.UTF_8)
+                        // Stream with a hard cap (v0.4.9): never read
+                        // an unbounded file into memory before the
+                        // size check (OOM on a huge pick).
+                        val out = java.io.ByteArrayOutputStream()
+                        val buf = ByteArray(64 * 1024)
+                        while (true) {
+                            val n = input.read(buf)
+                            if (n < 0) break
+                            require(out.size() + n <= CSV_MAX_BYTES) {
+                                "file too large"
+                            }
+                            out.write(buf, 0, n)
+                        }
+                        out.toString(Charsets.UTF_8.name())
                     } ?: error("cannot open file")
                     LibreViewCsv.parse(text, ZoneId.systemDefault(), Instant.now())
                 }

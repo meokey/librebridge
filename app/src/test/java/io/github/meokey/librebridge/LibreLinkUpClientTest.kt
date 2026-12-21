@@ -35,6 +35,25 @@ class LibreLinkUpClientTest {
     }
 
     @Test
+    fun `login redirect region parses and validates`() {
+        assertEquals(
+            "eu",
+            LibreLinkUpClient.parseRedirectRegion(
+                """{"status":0,"data":{"redirect":true,"region":"EU"}}""",
+            ),
+        )
+        assertEquals("https://api-eu.libreview.io", LibreLinkUpClient.base("eu"))
+        // No redirect flag, or a non-code region: never steer hosts.
+        assertNull(LibreLinkUpClient.parseRedirectRegion(loginJson))
+        assertNull(
+            LibreLinkUpClient.parseRedirectRegion(
+                """{"data":{"redirect":true,"region":"evil.example.com"}}""",
+            ),
+        )
+        assertNull(LibreLinkUpClient.parseRedirectRegion("not json"))
+    }
+
+    @Test
     fun `connections response yields first patient id`() {
         val json = """{"status":0,"data":[{"patientId":"patient-1"},{"patientId":"patient-2"}]}"""
         assertEquals("patient-1", LibreLinkUpClient.parsePatientId(json))

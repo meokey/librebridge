@@ -6,7 +6,8 @@ import java.security.MessageDigest
 import org.json.JSONObject
 
 /**
- * Minimal LibreLinkUp follower client (Canada endpoint): login, list
+ * Minimal LibreLinkUp follower client (regional endpoint, Canada
+ * by default, login redirect followed once and cached): login, list
  * connections, fetch the glucose graph. Method follows the well-known
  * follower-access pattern used by community uploaders (e.g.
  * nightscout-librelink-up); no code is copied.
@@ -85,7 +86,7 @@ class LibreLinkUpClient(private val store: CredentialStore) {
     }
 
     private fun graphsFor(session: CredentialStore.Session): List<PatientGraph> {
-        val connections = request("GET", "$BASE/llu/connections", null, session)
+        val connections = request("GET", "${base(session.region)}/llu/connections", null, session)
         val patients = parsePatients(connections)
         val first = patients.firstOrNull()
         store.saveSession(
@@ -105,7 +106,7 @@ class LibreLinkUpClient(private val store: CredentialStore) {
                 patient,
                 request(
                     "GET",
-                    "$BASE/llu/connections/${patient.patientId}/graph",
+                    "${base(session.region)}/llu/connections/${patient.patientId}/graph",
                     null, session,
                 ),
             )
@@ -117,8 +118,18 @@ class LibreLinkUpClient(private val store: CredentialStore) {
             .put("email", email)
             .put("password", password)
             .toString()
-        val response = request("POST", "$BASE/llu/auth/login", body, session = null)
-        return parseLogin(response) ?: throw AuthException(
+        // Start at the cached region (Canada default); Abbott answers
+        // a wrong-region login with {redirect:true, region:"xx"} and
+        // no ticket — follow it exactly once and cache the region in
+        // the session so later rounds go straight there (v0.4.9).
+        var region = store.session()?.region ?: DEFAULT_REGION
+        var response = request("POST", "${base(region)}/llu/auth/login", body, session = null)
+        val redirect = parseRedirectRegion(response)
+        if (redirect != null && redirect != region) {
+            region = redirect
+            response = request("POST", "${base(region)}/llu/auth/login", body, session = null)
+        }
+        return parseLogin(response)?.copy(region = region) ?: throw AuthException(
             "login rejected (status=${apiStatus(response)}; wrong password, " +
                 "or a terms action may be required in the official app)",
             "login-status-${apiStatus(response)}",
@@ -170,7 +181,25 @@ class LibreLinkUpClient(private val store: CredentialStore) {
     }
 
     companion object {
-        const val BASE = "https://api-ca.libreview.io"
+        const val DEFAULT_REGION = "ca"
+
+        /** Regional endpoint; region is a validated 2-letter code. */
+        fun base(region: String): String =
+            "https://api-${region.lowercase()}.libreview.io"
+
+        /**
+         * Region code from a login redirect response
+         * ({data:{redirect:true, region:"eu"}}), or null. Only a
+         * bare 2-letter code is accepted, so a hostile/buggy payload
+         * cannot steer requests to an arbitrary host. Pure.
+         */
+        fun parseRedirectRegion(json: String): String? {
+            val data = runCatching { JSONObject(json).optJSONObject("data") }
+                .getOrNull() ?: return null
+            if (!data.optBoolean("redirect")) return null
+            return data.optString("region").lowercase()
+                .takeIf { it.matches(Regex("[a-z]{2}")) }
+        }
         const val PRODUCT = "llu.android"
         const val VERSION = "4.16.0"
         private const val TIMEOUT_MS = 30_000

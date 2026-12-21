@@ -214,6 +214,7 @@ object PollStatus {
         val connections: Int = -1,
     )
 
+    @Synchronized // v0.4.9: same read-modify-write race as EventLog
     fun record(
         context: Context,
         ok: Boolean,

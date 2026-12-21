@@ -22,7 +22,11 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0"
       - name: Unit tests, lint, assemble
-        run: ./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease --stacktrace
+        run: ./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease bundleRelease --stacktrace
+      - name: README version matches code
+        run: |
+          V=$(grep -o 'versionName = "[^"]*"' app/build.gradle.kts | cut -d'"' -f2)
+          grep -q "Status / 状态\*\*: v$V " README.md || { echo "README status not v$V"; exit 1; }
       - name: Permission audit (write-only health + INTERNET, no READ)
         run: |
           APK=$(find app/build/outputs/apk/release -name '*.apk' | head -1)
@@ -30,8 +34,10 @@ jobs:
           grep -q 'android.permission.health.WRITE_BLOOD_GLUCOSE' /tmp/permissions.txt
           grep -q 'android.permission.INTERNET' /tmp/permissions.txt
           ! grep -qE 'android.permission.health.READ' /tmp/permissions.txt
-      - name: Upload release APK (unsigned; signed locally for releases)
+      - name: Upload release APK+AAB (unsigned; signed locally for releases)
         uses: actions/upload-artifact@v4
         with:
           name: librebridge-release-unsigned
-          path: app/build/outputs/apk/release/*.apk
+          path: |
+            app/build/outputs/apk/release/*.apk
+            app/build/outputs/bundle/release/*.aab
