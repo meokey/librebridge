@@ -3,56 +3,72 @@ package io.github.meokey.librebridge
 import android.content.Context
 
 /**
- * Patient-identity gate (v0.4.5, Bill 2026-12-21): Health Connect
- * has no patient-name check — records belong to the app/device, so
- * if a family member's LibreLinkUp share were connected on the
- * wrong phone, their readings would land in this phone owner's
- * Health Connect. LibreBridge therefore pauses writing whenever a
- * new shared connection appears (patient hash changed or first
- * seen) until the user confirms, seeing the masked name
- * (B***L C***N style) and patient hash tag, that this is the phone
- * owner's own data. A confirmed hash is locked in; a different
- * patient re-triggers confirmation. Only the hash tag and masked
- * name are stored — never the real name or patient id.
+ * Patient-identity gate (v0.4.5, reworked v0.4.6 Bill 2026-12-21):
+ * Health Connect has no patient-name check and no multi-account
+ * concept — it is a device-level store following the Android user
+ * profile, with no API for the owner's name. Records belong to the
+ * app/device, so a family member's LibreLinkUp share connected on
+ * the wrong phone would write their readings into this owner's
+ * Health Connect.
+ *
+ * The gate therefore compares names by hash: the phone owner
+ * confirms their first+last name once (Health Connect tab, or the
+ * first popup after consent when unset); only the hash of
+ * "<first name> <last name>" plus the masked name are stored —
+ * never the real name. A LibreLinkUp connection or LibreView CSV
+ * whose name hash matches writes normally; a different hash pauses
+ * writing (statistics only, values discarded) until the user
+ * re-confirms the masked name. No patient id is shown anywhere in
+ * this flow.
  */
 object PatientGate {
 
     private const val PREFS = "librebridge"
-    private const val KEY_HASH = "confirmed_patient_hash"
-    private const val KEY_MASKED_NAME = "confirmed_patient_masked_name"
+    private const val KEY_OWNER_NAME_HASH = "owner_name_hash"
+    private const val KEY_OWNER_MASKED_NAME = "owner_masked_name"
+    // v0.4.5 keys (patient-id hash); dropped on first v0.4.6 read so
+    // the owner-name confirmation starts from a clean, explicit state.
+    private const val KEY_LEGACY_HASH = "confirmed_patient_hash"
+    private const val KEY_LEGACY_MASKED = "confirmed_patient_masked_name"
 
-    /** Hash tag for a patient id, or null when there is no patient. */
-    fun hashTag(patientId: String?): String? =
-        patientId?.takeIf { it.isNotEmpty() }?.let { Anonymize.maskPatientId(it) }
-
-    fun confirmedHash(context: Context): String? =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getString(KEY_HASH, null)
-
-    fun confirmedMaskedName(context: Context): String? =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getString(KEY_MASKED_NAME, null)
-
-    /**
-     * True only when [patientId] is exactly the patient the user
-     * confirmed as this phone's owner. No patient (0 connections)
-     * is not writable either — there is nothing to write.
-     */
-    fun isConfirmed(context: Context, patientId: String?): Boolean {
-        val tag = hashTag(patientId) ?: return false
-        return tag == confirmedHash(context)
+    fun ownerNameHash(context: Context): String? {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (prefs.contains(KEY_LEGACY_HASH) || prefs.contains(KEY_LEGACY_MASKED)) {
+            prefs.edit().remove(KEY_LEGACY_HASH).remove(KEY_LEGACY_MASKED).apply()
+        }
+        return prefs.getString(KEY_OWNER_NAME_HASH, null)?.takeIf { it.isNotEmpty() }
     }
 
-    /** Locks in the confirmed patient (hash + masked name only). */
-    fun confirm(context: Context, patientId: String, maskedName: String) {
-        val tag = hashTag(patientId) ?: return
+    fun ownerMaskedName(context: Context): String? =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString(KEY_OWNER_MASKED_NAME, null)?.takeIf { it.isNotEmpty() }
+
+    /** Stores only the name hash + masked name, never the real name. */
+    fun setOwnerName(context: Context, firstName: String, lastName: String) {
+        val hash = Anonymize.nameHash(firstName, lastName) ?: return
+        setOwnerNameHash(
+            context, hash,
+            Anonymize.maskName("$firstName $lastName"),
+        )
+    }
+
+    /** Locks in a re-confirmed connection/CSV name (hash + masked). */
+    fun setOwnerNameHash(context: Context, nameHash: String, maskedName: String) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putString(KEY_HASH, tag)
-            .putString(KEY_MASKED_NAME, maskedName)
+            .putString(KEY_OWNER_NAME_HASH, nameHash)
+            .putString(KEY_OWNER_MASKED_NAME, maskedName)
             .apply()
     }
 
+    /**
+     * True only when [patientNameHash] exactly matches the confirmed
+     * owner name hash. Unset owner name or unknown patient name is
+     * not writable.
+     */
+    fun isConfirmed(context: Context, patientNameHash: String?): Boolean =
+        decide(ownerNameHash(context), patientNameHash)
+
     /** Pure decision for tests: write only on exact hash match. */
-    fun decide(confirmedHash: String?, patientHash: String?): Boolean =
-        patientHash != null && patientHash == confirmedHash
+    fun decide(ownerNameHash: String?, patientNameHash: String?): Boolean =
+        !ownerNameHash.isNullOrEmpty() && patientNameHash == ownerNameHash
 }

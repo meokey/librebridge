@@ -45,7 +45,7 @@ class PollWorker(context: Context, params: WorkerParameters) :
             // stored. Declining never disconnects or drops the token.
             val mockHeld = DevMode.realWritesHeld(applicationContext)
             if (mockHeld || !PatientGate.isConfirmed(
-                    applicationContext, store.session()?.patientId,
+                    applicationContext, store.session()?.patientNameHash,
                 )
             ) {
                 ImportStats.record(
