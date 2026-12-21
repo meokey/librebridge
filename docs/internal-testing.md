@@ -29,6 +29,22 @@ LibreBridge is Canada-only (connects solely to api-ca.libreview.io; no region-re
 5. 历史补全：LibreView 导出 CSV，在 Health Connect 页导入；与轮询重叠部分靠确定性 ID（`libre3:<epoch>`）自动去重，不会重复。
 6. 若首轮 written=0：看 log 是 mock-mode（dev 菜单 mock toggle 未关）、patient-unconfirmed（主人姓名与 patient 姓名 hash 不一致）还是 no-hc-permission，按 log 行处置。
 
+### App content 口径（Internal 也照此填，Production 直接沿用）
+
+- **商店素材**：`docs/store-assets/` — icon-512.png（512×512）、feature-graphic-1024x500.png、两张 1080×1920 截图（示意渲染，正式公开前换真机截图）。
+- **Play App Signing**：首次上传时开启（默认即开）；upload keystore（alias `librebridge`）+ 密码线下备份在 Bill 密码管理器，不进 Git。包名与签名定死不换。
+- **versionCode**：每版递增（v0.4.13 = 22）；同 versionCode 重传会被 Play 拒绝，改代码必升版。
+- **Health apps 宣言**（Production 时）：类别选 Medical → Diseases and Conditions Management（糖尿病数据同步）；声明非医疗器械、不诊断/治疗/预防、无实时警报；外部硬件为 FreeStyle Libre 传感器（经 LibreLinkUp follower 或 LibreView CSV 读取，非蓝牙直连）。
+- **Health Connect 权限说明**：仅 `WRITE_BLOOD_GLUCOSE` 只写同步——把用户授权的 follower/CSV 血糖读数写入本机 Health Connect；从不读取 Health Connect 数据；mock 测试记录（`mock:` 前缀）可由 app 内删除。
+- **Data Safety 逐项**：
+  - 收集数据：否（开发者无服务器，不收集/不接收任何用户数据）。
+  - 分享数据：否（读数仅 Abbott 云 ↔ 本机 ↔ Health Connect，开发者不经手）。
+  - 传输加密：是（全程 HTTPS）。
+  - 数据删除：用户可 Disconnect 清凭据、清 app 数据/卸载清本地元数据、在 Health Connect 设置撤销权限并删记录；app 内无建号，无账号删除流程。
+  - 邮箱/密码：仅发往 Abbott 登录（api-ca.libreview.io），密码不保存，token+邮箱 Keystore 加密存本机——Data Safety 中如被问及第三方传输，按「用户主动连接的外部服务」如实填。
+  - 广告/分析 SDK：无。
+- **隐私政策 URL**（全小写）：https://meokey.github.io/librebridge/privacy-policy.html
+
 ## English
 
 LibreBridge ships through Google Play Internal testing (up to 100 invited testers), not a public production release: no Health apps declaration, no 12-tester/14-day closed test, faster updates, and no Advanced Protection sideload block. Move to Production only if public download is ever wanted; the Health apps / Health Connect declaration and Data Safety form then apply, aligned with v0.4.13 behaviour (write-only WRITE_BLOOD_GLUCOSE, Canada-only, masked logs, Disconnect scope, local-metadata inventory).
@@ -57,3 +73,19 @@ LibreBridge is Canada-only (connects solely to api-ca.libreview.io; no region-re
 4. Expected first-round log: `ok patient=W***I … points≈142 written≈142 conn=…` (written roughly equals points); verify readings appear in Health Connect Today.
 5. Backfill history with a LibreView CSV export imported on the Health Connect tab; overlap with polling dedupes automatically via deterministic IDs (`libre3:<epoch>`).
 6. If the first round writes 0, read the log line: mock-mode (dev mock toggle still on), patient-unconfirmed (owner-name hash does not match the patient), or no-hc-permission — act on that line.
+
+### App content answers (fill the same for Internal; reuse for Production)
+
+- **Store assets**: `docs/store-assets/` — icon-512.png (512×512), feature-graphic-1024x500.png, two 1080×1920 screenshots (illustrative renders; replace with real device captures before any public listing).
+- **Play App Signing**: enable at first upload (the default); keep the upload keystore (alias `librebridge`) and its password backed up offline in Bill's password manager, never in Git. Package name and signing key are fixed forever.
+- **versionCode**: increments every release (v0.4.13 = 22); Play rejects re-uploads of the same versionCode, so any code change ships as a new version.
+- **Health apps declaration** (at Production): Medical → Diseases and Conditions Management (diabetes data sync); declare not a medical device, no diagnosis/treatment/prevention, no real-time alarms; external hardware is the FreeStyle Libre sensor, read via a LibreLinkUp follower account or LibreView CSV, never direct Bluetooth.
+- **Health Connect permission rationale**: `WRITE_BLOOD_GLUCOSE` write-only sync — writes the user's authorized follower/CSV glucose readings into on-device Health Connect; never reads Health Connect data; mock test records (`mock:` prefix) are deletable in-app.
+- **Data Safety, item by item**:
+  - Data collected: No (no developer server; the developer collects/receives nothing).
+  - Data shared: No (readings move Abbott cloud ↔ device ↔ Health Connect only).
+  - Encrypted in transit: Yes (HTTPS throughout).
+  - Data deletion: Disconnect wipes credentials; clear app data / uninstall wipes local metadata; revoke and delete records in Health Connect settings; no in-app account exists, so no account-deletion flow.
+  - Email/password: sent only to Abbott for sign-in (api-ca.libreview.io); password never saved; token + email stored Keystore-encrypted on-device — if asked about third-party transfer, answer truthfully as a user-initiated external service connection.
+  - Ads/analytics SDKs: none.
+- **Privacy policy URL** (all lowercase): https://meokey.github.io/librebridge/privacy-policy.html
