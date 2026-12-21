@@ -6,10 +6,11 @@ least-privilege, no third-party cloud in between.
 把 FreeStyle Libre 血糖数据写入 Android Health Connect——只写、最小权限、
 不经第三方云中转。
 
-> **Status / 状态**: v0.4.10 (log export header wording corrected: only masked names/emails and hashed identifiers, never credentials or glucose values). v0.4.9 (Gemini code-review fixes: streaming capped CSV read, synchronized log appends, R8 minify, WorkManager 2.12.0, explicit backup/data-extraction exclusion, LibreLinkUp region-redirect followed once and cached, CI builds the release AAB and checks this version line). v0.4.8 (multi-patient: every shared patient gated per name hash, only the owner match writes, others statistics-only; CSV name mismatch cannot be re-confirmed into writing). v0.4.7 (owner-name dialog fields labelled First/Last with explicit text/hint/background colours — programmatic dialog inputs rendered invisible on device; both imports greyed with reason until owner name confirmed; CI contrast gate scans every EditText for explicit colours). v0.4.6 (owner-name hash gate — only the hash of "<first> <last>" is stored, masked re-confirmation with no patient id shown; LibreLinkUp stats on the LibreLinkUp tab, name confirmation on the Health Connect tab, CSV 0-record/corrupted import greyed, Connect greyed on empty password + reset warning, Disconnect confirmation, mock banner on Health Connect tab). v0.4.5 (LibreView CSV import with preview + coverage stats on the Health Connect tab, LibreLinkUp collection stats, patient-identity gate — a new shared connection pauses writing until the user confirms the masked name is this phone owner's own data, dev mock/real toggle with LibreView-field mock, first+last-letter name mask, log scrub/error-code fixes). v0.4.4 (developer menu: one-tap copy of the full event log (actions + outcomes + rounds, environment header, kept in full until manually cleared, live-refreshing), anonymised — names as B***L C***N, patient id as hash tag, masked email, counts only, never glucose values; v0.1 legacy synthetic delete removed; consent + privacy copy states the app handles/moves readings but never stores them, designed with HIPAA privacy principles in mind — not a HIPAA certification). v0.4.3: connection-status observability (0-follower waiting state, dev round log). v0.4.1: UI polish (LibreLinkUp / Health Connect / Optional tabs, one-line tagline, version + dev-menu entry inside Optional, Internet-required stated before consent, pathway chain shows LibreBridge). v0.4.0: 3-tab main screen, mock readings in locale-native unit. v0.3.4: post-revoke zombie state fixed (Remove opens Health Connect settings instead of programmatic revoke). v0.3: Real LibreLinkUp follower connection (email+password once, token cached; password never saved), 15/30/60 min collection into Health Connect, main screen (Connect / Health Connect / Optional permissions), plain-language copy, adaptive icon. Consent gate with a full data-pathway
+> **Status / 状态**: v0.4.10 (log export header wording corrected: only masked names/emails and hashed identifiers, never credentials or glucose values). v0.4.9 (Gemini code-review fixes: streaming capped CSV read, synchronized log appends, R8 minify, WorkManager 2.12.0, explicit backup/data-extraction exclusion, Canada endpoint only (api-ca.libreview.io; no region-redirect following), CI builds the release AAB and checks this version line). v0.4.8 (multi-patient: every shared patient gated per name hash, only the owner match writes, others statistics-only; CSV name mismatch cannot be re-confirmed into writing). v0.4.7 (owner-name dialog fields labelled First/Last with explicit text/hint/background colours — programmatic dialog inputs rendered invisible on device; both imports greyed with reason until owner name confirmed; CI contrast gate scans every EditText for explicit colours). v0.4.6 (owner-name hash gate — only the hash of `<first> <last>` is stored, masked re-confirmation with no patient id shown; LibreLinkUp stats on the LibreLinkUp tab, name confirmation on the Health Connect tab, CSV 0-record/corrupted import greyed, Connect greyed on empty password + reset warning, Disconnect confirmation, mock banner on Health Connect tab). v0.4.5 (LibreView CSV import with preview + coverage stats on the Health Connect tab, LibreLinkUp collection stats, patient-identity gate — a new shared connection pauses writing until the user confirms the masked name is this phone owner's own data, dev mock/real toggle with LibreView-field mock, first+last-letter name mask, log scrub/error-code fixes). v0.4.4 (developer menu: one-tap copy of the full event log (actions + outcomes + rounds, environment header, kept in full until manually cleared, live-refreshing), anonymised — names as B***L C***N, patient id as hash tag, masked email, counts only, never glucose values; v0.1 legacy synthetic delete removed; consent + privacy copy states the app handles/moves readings but never stores them, designed with HIPAA privacy principles in mind — not a HIPAA certification). v0.4.3: connection-status observability (0-follower waiting state, dev round log). v0.4.1: UI polish (LibreLinkUp / Health Connect / Optional tabs, one-line tagline, version + dev-menu entry inside Optional, Internet-required stated before consent, pathway chain shows LibreBridge). v0.4.0: 3-tab main screen, mock readings in locale-native unit. v0.3.4: post-revoke zombie state fixed (Remove opens Health Connect settings instead of programmatic revoke). v0.3: Real LibreLinkUp follower connection (email+password once, token cached; password never saved), 15/30/60 min collection into Health Connect, main screen (Connect / Health Connect / Optional permissions), plain-language copy, adaptive icon. Consent gate with a full data-pathway
 > explanation, beautified UI, and a hidden developer menu (tap the
 > version label 7 times) that imports obviously-fake mock data
-> (888/777/666 mg/dL) through the same parse → map → write pipeline
+> (4 readings; 49.9/44.4/39.9 mmol/L in mmol/L locales,
+> 888/777/666 mg/dL otherwise) through the same LibreView-CSV parse → map → write pipeline
 > real LibreLinkUp data will use — so the app can be reviewed and
 > tested without a LibreLinkUp account. INTERNET is declared from v0.3 (required to fetch readings; explained in-app). Health access stays write-only.
 > The v0.1 test settled the architecture: the Muse Health Connect
@@ -17,8 +18,9 @@ least-privilege, no third-party cloud in between.
 > Health Connect leg of a 2+3 design (see design doc).
 >
 > v0.2：同意门 + 完整数据通路说明、界面美化、隐藏开发者菜单（版本处
-> 连点 7 次）导入一眼假 mock 数据（888/777/666 mg/dL），走与真实
-> LibreLinkUp 数据相同的解析 → 映射 → 写管线——无账号也可审核测试。
+> 连点 7 次）导入一眼假 mock 数据（4 条；mmol/L 地区
+> 49.9/44.4/39.9 mmol/L，其余 888/777/666 mg/dL），走与真实
+> LibreView CSV 导入相同的解析 → 映射 → 写管线——无账号也可审核测试。
 > v0.3 起声明 INTERNET（获取读数必需，app 内已说明）；健康权限仍只写。v0.1 实测已定
 > 架构：Muse Health Connect 连接器无血糖权限项，本 app 是 2+3 设计
 > 的 Health Connect 腿（见设计文档）。
@@ -55,7 +57,7 @@ Connect 这一环，让血糖与其它健康数据并列，也让经授权的家
   records this app wrote can also be deleted.
   / 可随时在 Health Connect 设置里撤销授权并删除本 app 写过的记录。
 
-## Test procedure (v0.3) / 测试步骤
+## Test procedure / 测试步骤
 
 1. Download the APK from [Releases](../../releases) and install it.
    Note: Advanced Protection (account-level, on any signed-in Google
@@ -78,12 +80,15 @@ Connect 这一环，让血糖与其它健康数据并列，也让经授权的家
    区说明电池/后台数据/移动数据并可跳设置。
 4. Tap the version label 7 times to open the developer menu, then
    **Write mock readings** (the menu lists them first, both units).
-   12 records (888/777/666 mg/dL = 49.3/43.1/37.0 mmol/L) appear in
-   Health Connect → Blood glucose, attributed to LibreBridge/mock;
-   the app cannot read them back, check manually.
+   4 records, 15 minutes apart, newest about 15 minutes ago
+   (49.9/44.4/39.9 mmol/L in mmol/L locales such as Canada,
+   888/777/666 mg/dL otherwise) appear in Health Connect →
+   Blood glucose, attributed to LibreBridge/mock; the app cannot
+   read them back, check manually.
    版本处连点 7 次打开开发者菜单，点「导入 mock 数据」。Health
-   Connect → 血糖 出现 12 条记录（888/777/666 mg/dL），归属
-   LibreBridge/mock。
+   Connect → 血糖 出现 4 条记录（间隔 15 分钟，最新约 15 分钟前；
+   加拿大等 mmol/L 地区为 49.9/44.4/39.9 mmol/L，其余地区
+   888/777/666 mg/dL），归属 LibreBridge/mock。
 5. **Delete mock data** removes exactly those records; real records
    are never touched. / 「删除 mock 数据」精确删除这批记录，绝不碰
    真实记录。
@@ -111,22 +116,25 @@ compileSdk/targetSdk 37（Android 17），minSdk 26。发版签名由 CI secrets
 
 ## Roadmap / 路线图
 
-- v0.1: synthetic-data prototype — verified write-only Health Connect
-  access on Android 17; Muse connector has no glucose permission item.
-  / 合成数据原型——验证只写 HC；Muse 连接器无血糖权限项。
-- v0.3 (this release): real follower connection + scheduled collection,
-  three-section main screen, advisor plain-language copy + icon.
-  / 真实 follower 连接+定时采集、三区主屏、顾问通俗文案+图标（本版）。
-- v0.2.1: edge-to-edge insets + half-screen copy. / insets+半屏文案。
-- v0.2: consent gate + pathway explanation, developer
-  menu with mock pipeline import. / 同意门 + 通路说明、开发者菜单
-  mock 管线导入。
-- Next: CSV backfill for history older than the ~12 h graph window;
-  verify Canadian FactoryTimestamp format on a real account. Server-side archive polling (the
-  "+3" leg) is a separate transitional piece, not part of this app.
-  / 下一步：手机端 LibreLinkUp follower 轮询、15 分钟节奏、确定性
-  ID 覆盖更新、CSV 回填。服务端归档轮询（「+3」腿）是独立的过渡件，
-  不属于本 app。
+- Current (v0.4.10): Canada-only LibreLinkUp follower sync
+  (api-ca.libreview.io) + LibreView CSV import, owner-name gate,
+  multi-patient gating, write-only Health Connect.
+  / 现状（v0.4.10）：仅加拿大区 LibreLinkUp follower 同步
+  （api-ca.libreview.io）+ LibreView CSV 导入、机主姓名闸、
+  多 patient 分别过闸、只写 Health Connect。
+- Next: verify Canadian FactoryTimestamp format and end-to-end
+  real-data write on a real account; Play internal-testing
+  distribution. Server-side archive polling (the "+3" leg) is a
+  separate transitional piece, not part of this app.
+  / 下一步：真账号验证加拿大 FactoryTimestamp 格式与真实数据
+  端到端写入；Play internal 轨分发。服务端归档轮询（「+3」腿）
+  是独立的过渡件，不属于本 app。
+- History: v0.1 synthetic prototype → v0.2 consent gate + dev
+  mock → v0.3 real follower connection + scheduled collection →
+  v0.4 tabs, CSV import, identity gate, multi-patient.
+  / 沿革：v0.1 合成原型 → v0.2 同意门+dev mock → v0.3 真实
+  follower 连接+定时采集 → v0.4 三 tab、CSV 导入、身份闸、
+  多 patient。
 
 ## License / 许可
 
