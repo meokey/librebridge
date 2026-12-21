@@ -44,6 +44,7 @@ LibreBridge is Canada-only (connects solely to api-ca.libreview.io; no region-re
   - 邮箱/密码：仅发往 Abbott 登录（api-ca.libreview.io），密码不保存，token+邮箱 Keystore 加密存本机——Data Safety 中如被问及第三方传输，按「用户主动连接的外部服务」如实填。
   - 广告/分析 SDK：无。
 - **隐私政策 URL**（全小写）：https://meokey.github.io/librebridge/privacy-policy.html
+- **Data Safety Delete data URL**：https://meokey.github.io/librebridge/delete-data.html（Data safety 表单「provide a way to request deletion」选 Yes 时填此链接）
 
 ## English
 
@@ -89,3 +90,4 @@ LibreBridge is Canada-only (connects solely to api-ca.libreview.io; no region-re
   - Email/password: sent only to Abbott for sign-in (api-ca.libreview.io); password never saved; token + email stored Keystore-encrypted on-device — if asked about third-party transfer, answer truthfully as a user-initiated external service connection.
   - Ads/analytics SDKs: none.
 - **Privacy policy URL** (all lowercase): https://meokey.github.io/librebridge/privacy-policy.html
+- **Data Safety Delete data URL**: https://meokey.github.io/librebridge/delete-data.html (enter this when answering Yes to providing a way to request data deletion)
