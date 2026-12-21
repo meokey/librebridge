@@ -13,23 +13,19 @@ class GlucosePipelineTest {
     private val now: Instant = Instant.parse("2026-12-19T20:07:00Z") // 15:07 EST
 
     @Test
-    fun `mock payload parses through the pipeline into 12 points`() {
-        val payload = MockData.buildPayload(now, zone)
-        val points = GlucosePipeline.parseAndMap(payload, GlucosePipeline.Origin.MOCK, now)
-        // 12 graph points; the duplicated current measurement dedups by id.
-        assertEquals(12, points.size)
+    fun `mock csv parses through the field mapping into 4 points`() {
+        val points = MockData.points(now, zone, java.util.Locale.US)
+        assertEquals(4, points.size)
         // Aligned down to a 15-minute boundary, ending ~15 min before now.
         assertEquals(Instant.parse("2026-12-19T19:45:00Z"), points.last().time)
-        assertEquals(Instant.parse("2026-12-19T17:00:00Z"), points.first().time)
+        assertEquals(Instant.parse("2026-12-19T19:00:00Z"), points.first().time)
         val gaps = points.zipWithNext { a, b -> b.time.epochSecond - a.time.epochSecond }
         assertTrue(gaps.all { it == 900L })
     }
 
     @Test
     fun `mock values are obviously fake but within Health Connect range`() {
-        val points = GlucosePipeline.parseAndMap(
-            MockData.buildPayload(now, zone), GlucosePipeline.Origin.MOCK, now,
-        )
+        val points = MockData.points(now, zone, java.util.Locale.US)
         assertEquals(
             listOf(888.0, 777.0, 666.0),
             points.map { it.mgPerDl }.distinct(),
@@ -40,9 +36,9 @@ class GlucosePipelineTest {
 
     @Test
     fun `mock ids and attribution can never collide with real data`() {
-        val payload = MockData.buildPayload(now, zone)
-        val mock = GlucosePipeline.parseAndMap(payload, GlucosePipeline.Origin.MOCK, now)
-        val real = GlucosePipeline.parseAndMap(payload, GlucosePipeline.Origin.LIBRE, now)
+        val csv = MockData.buildCsv(now, zone, java.util.Locale.US)
+        val mock = LibreViewCsv.parse(csv, zone, now, GlucosePipeline.Origin.MOCK).points
+        val real = LibreViewCsv.parse(csv, zone, now, GlucosePipeline.Origin.LIBRE_CSV).points
         assertTrue(mock.all { it.clientRecordId.startsWith("mock:") })
         assertTrue(real.all { it.clientRecordId.startsWith("libre3:") })
         assertTrue(mock.map { it.clientRecordId }.intersect(real.map { it.clientRecordId }.toSet()).isEmpty())
@@ -51,29 +47,21 @@ class GlucosePipelineTest {
     }
 
     @Test
-    fun `zone offset comes from local minus factory timestamp`() {
-        val points = GlucosePipeline.parseAndMap(
-            MockData.buildPayload(now, zone), GlucosePipeline.Origin.MOCK, now,
-        )
+    fun `zone offset comes from the device-local csv timestamp`() {
+        val points = MockData.points(now, zone, java.util.Locale.US)
         assertTrue(points.all { it.zoneOffset == ZoneOffset.ofHours(-5) }) // EST in December
     }
 
     @Test
     fun `repeated import is idempotent`() {
-        val a = GlucosePipeline.parseAndMap(
-            MockData.buildPayload(now, zone), GlucosePipeline.Origin.MOCK, now,
-        )
-        val b = GlucosePipeline.parseAndMap(
-            MockData.buildPayload(now.plusSeconds(300), zone), GlucosePipeline.Origin.MOCK, now,
-        )
+        val a = MockData.points(now, zone, java.util.Locale.US)
+        val b = MockData.points(now.plusSeconds(300), zone, java.util.Locale.US)
         assertEquals(a, b)
     }
 
     @Test
     fun `delete ids cover imported mock points and only the mock prefix`() {
-        val points = GlucosePipeline.parseAndMap(
-            MockData.buildPayload(now, zone), GlucosePipeline.Origin.MOCK, now,
-        )
+        val points = MockData.points(now, zone, java.util.Locale.US)
         val ids = GlucosePipeline.deleteIds("mock", now.epochSecond)
         assertTrue(ids.all { it.startsWith("mock:") })
         assertTrue(ids.containsAll(points.map { it.clientRecordId }))

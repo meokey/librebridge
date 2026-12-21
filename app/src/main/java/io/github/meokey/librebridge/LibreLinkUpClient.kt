@@ -18,7 +18,14 @@ import org.json.JSONObject
  */
 class LibreLinkUpClient(private val store: CredentialStore) {
 
-    class AuthException(message: String) : Exception(message)
+    /**
+     * Auth failure with a short loggable [code] distinguishing the
+     * causes (v0.4.5): "login-status-<n>" = server rejected the
+     * sign-in (wrong password etc., HTTP 200 with a non-zero API
+     * status), "session-expired" = cached token gone and no saved
+     * password. Codes carry no credentials or response bodies.
+     */
+    class AuthException(message: String, val code: String = "auth") : Exception(message)
     class ApiException(val httpCode: Int, message: String) : Exception(message)
 
     /**
@@ -28,6 +35,7 @@ class LibreLinkUpClient(private val store: CredentialStore) {
      * with the token and pick the invite up once accepted.
      */
     class NoConnectionsException : Exception("signed in, 0 shared connections")
+
 
     /**
      * Returns the raw graph payload JSON for the (single) shared patient.
@@ -51,7 +59,7 @@ class LibreLinkUpClient(private val store: CredentialStore) {
         val email = transientEmail ?: credentials?.email
         val password = transientPassword ?: credentials?.password
         if (email == null || password == null) {
-            throw AuthException("session expired, password needed")
+            throw AuthException("session expired, password needed", "session-expired")
         }
         val session = login(email, password)
         store.saveSession(session)
@@ -84,8 +92,11 @@ class LibreLinkUpClient(private val store: CredentialStore) {
             .put("password", password)
             .toString()
         val response = request("POST", "$BASE/llu/auth/login", body, session = null)
-        val parsed = parseLogin(response)
-            ?: throw AuthException("login response not recognised (terms action may be required in the official app)")
+        val parsed = parseLogin(response) ?: throw AuthException(
+            "login rejected (status=${apiStatus(response)}; wrong password, " +
+                "or a terms action may be required in the official app)",
+            "login-status-${apiStatus(response)}",
+        )
         val connections = request("GET", "$BASE/llu/connections", null, parsed)
         val info = parseConnectionInfo(connections)
         return parsed.copy(
@@ -128,6 +139,14 @@ class LibreLinkUpClient(private val store: CredentialStore) {
                 // carry account details. Status code is enough to act on.
                 throw ApiException(code, "LibreLinkUp HTTP $code")
             }
+            // Abbott also signals rejection as HTTP 200 with a
+            // non-zero API status (wrong password is the known case);
+            // surface it instead of letting parsers read it as
+            // "empty". Login handles its own status in login().
+            val status = apiStatus(text)
+            if (status != null && status != 0 && !url.endsWith("/llu/auth/login")) {
+                throw ApiException(code, "LibreLinkUp API status $status (HTTP $code)")
+            }
             return text
         } finally {
             connection.disconnect()
@@ -139,6 +158,13 @@ class LibreLinkUpClient(private val store: CredentialStore) {
         const val PRODUCT = "llu.android"
         const val VERSION = "4.16.0"
         private const val TIMEOUT_MS = 30_000
+
+        /** Root "status" field of an API response, or null. Pure. */
+        fun apiStatus(json: String): Int? =
+            runCatching {
+                val root = JSONObject(json)
+                if (root.has("status")) root.optInt("status", -1) else null
+            }.getOrNull()
 
         /** SHA-256 hex of the user id, sent as the account-id header. */
         fun accountIdFor(userId: String): String =

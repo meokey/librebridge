@@ -13,8 +13,10 @@ import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.RadioGroup
+import android.widget.Switch
 import android.widget.TextView
 import androidx.activity.ComponentActivity
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.health.connect.client.PermissionController
 import androidx.lifecycle.lifecycleScope
 import java.time.Instant
@@ -55,6 +57,18 @@ class MainActivity : ComponentActivity() {
             if (writeGranted) setRevokePending(false)
             event("permission", "grant result write=${if (writeGranted) "granted" else "denied"}")
             refreshStatus()
+        }
+
+    // LibreView CSV import via the system file picker (SAF): no
+    // storage permission, the user picks exactly one file.
+    private val pickCsv =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri == null) {
+                event("ui", "csv import picker cancelled")
+            } else {
+                event("ui", "csv import file picked")
+                previewCsvImport(uri)
+            }
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -229,6 +243,14 @@ connect(email.text.toString().trim(), password.text.toString())
         findViewById<Button>(R.id.btn_opt_mobile).setOnClickListener {
             openOptional(SettingsIntents.OptionalSetting.MOBILE_DATA)
         }
+        findViewById<Button>(R.id.btn_confirm_patient).setOnClickListener {
+            event("ui", "tap review patient identity")
+            showPatientGateDialog(null)
+        }
+        findViewById<Button>(R.id.btn_import_csv).setOnClickListener {
+            event("ui", "tap import csv opens file picker")
+            pickCsv.launch(arrayOf("text/csv", "text/comma-separated-values", "text/plain", "*/*"))
+        }
         findViewById<Button>(R.id.btn_about).setOnClickListener {
             event("ui", "tap how-it-works")
             showConsent(firstRun = false)
@@ -304,30 +326,51 @@ connect(email.text.toString().trim(), password.text.toString())
                         payload, GlucosePipeline.Origin.LIBRE, Instant.now(),
                     )
                     val connections = store.session()?.connectionCount ?: -1
-                    if (effectiveWritePermission()) {
-                        Triple(writer.write(points), connections, true)
-                    } else {
-                        Triple(points.size, connections, false)
+                    // Stats-only holds: unconfirmed patient, or dev
+                    // mock mode. Pulled for statistics, then
+                    // discarded; nothing written to Health Connect.
+                    val hold = when {
+                        DevMode.realWritesHeld(this@MainActivity) -> "mock-mode"
+                        !PatientGate.isConfirmed(
+                            this@MainActivity, store.session()?.patientId,
+                        ) -> "patient-unconfirmed"
+                        else -> null
+                    }
+                    when {
+                        hold != null ->
+                            Triple(points.size, connections, hold) to points
+                        effectiveWritePermission() ->
+                            Triple(writer.write(points), connections, "written") to points
+                        else ->
+                            Triple(points.size, connections, "health-connect") to points
                     }
                 }
             }
-            result.onSuccess { (count, connections, written) ->
+            result.onSuccess { (outcome, points) ->
+                val (count, connections, state) = outcome
+                // Stats metadata updates in every state (written,
+                // stats-only hold); values are never stored.
+                ImportStats.record(
+                    this@MainActivity, ImportStats.Source.LIBRELINKUP, points,
+                )
                 event(
                     "connect",
-                    "ok conn=$connections records=$count written=$written endpoint=api-ca",
+                    "ok conn=$connections records=$count state=$state endpoint=api-ca",
                 )
                 store.saveCredentials(email, null)
                 PollWorker.schedule(this@MainActivity, PollStatus.frequency(this@MainActivity))
                 PollStatus.record(
-                    this@MainActivity, ok = written, count = count,
-                    error = if (written) null else "health-connect",
+                    this@MainActivity, ok = state == "written", count = count,
+                    error = if (state == "written") null else state,
                     connections = connections,
                 )
-                status.text = if (written) {
-                    getString(R.string.connect_ok, count, connections)
-                } else {
-                    getString(R.string.connect_ok_no_hc, count, connections)
+                status.text = when (state) {
+                    "written" -> getString(R.string.connect_ok, count, connections)
+                    "patient-unconfirmed" -> patientPausedText()
+                    "mock-mode" -> getString(R.string.mock_mode_paused, count)
+                    else -> getString(R.string.connect_ok_no_hc, count, connections)
                 }
+                if (state == "patient-unconfirmed") showPatientGateDialog(points)
             }.onFailure { e ->
                 if (e is LibreLinkUpClient.NoConnectionsException) {
                     event("connect", "signed-in no-follower conn=0 endpoint=api-ca")
@@ -348,8 +391,11 @@ connect(email.text.toString().trim(), password.text.toString())
                     )
                 } else {
                     // Error text carries no credentials or response bodies.
-                    val code = (e as? LibreLinkUpClient.ApiException)
-                        ?.let { "HTTP ${it.httpCode}" } ?: e.javaClass.simpleName
+                    val code = when (e) {
+                        is LibreLinkUpClient.ApiException -> "HTTP ${e.httpCode}"
+                        is LibreLinkUpClient.AuthException -> e.code
+                        else -> e.javaClass.simpleName
+                    }
                     event("connect", "failed $code endpoint=api-ca")
                     PollStatus.record(
                         this@MainActivity, ok = false, count = 0, error = code,
@@ -358,6 +404,210 @@ connect(email.text.toString().trim(), password.text.toString())
                 }
             }
             refreshStatus(keepConnectText = true)
+        }
+    }
+
+
+
+    // --- patient-identity gate (v0.4.5) ---------------------------------
+
+    private fun patientPausedText(): String {
+        val session = store.session()
+        return getString(
+            R.string.patient_paused,
+            session?.patientMaskedName?.takeIf { it.isNotEmpty() } ?: "?",
+            PatientGate.hashTag(session?.patientId) ?: "patient#none",
+        )
+    }
+
+    /**
+     * Asks the user to confirm the shared connection is this phone
+     * owner's own data, showing only the masked name and patient
+     * hash tag. [points] already fetched are written on confirm;
+     * null fetches a fresh round. Declining keeps everything
+     * paused (polls also gate on PatientGate).
+     */
+    private fun showPatientGateDialog(points: List<GlucosePipeline.MappedPoint>?) {
+        val session = store.session() ?: return
+        val patientId = session.patientId.takeIf { it.isNotEmpty() } ?: return
+        val masked = session.patientMaskedName.takeIf { it.isNotEmpty() } ?: "?"
+        val hash = PatientGate.hashTag(patientId) ?: "patient#none"
+        event("screen", "patient gate shown $masked $hash")
+        AlertDialog.Builder(this, R.style.Theme_LibreBridge_Dialog)
+            .setTitle(R.string.patient_gate_title)
+            .setMessage(getString(R.string.patient_gate_body, masked, hash))
+            .setPositiveButton(R.string.btn_patient_confirm) { _, _ ->
+                event("ui", "tap patient confirm $masked $hash")
+                PatientGate.confirm(this, patientId, masked)
+                lifecycleScope.launch {
+                    runCatching {
+                        val toWrite = points ?: withContext(Dispatchers.IO) {
+                            val payload = LibreLinkUpClient(store).fetchGraph()
+                            GlucosePipeline.parseAndMap(
+                                payload, GlucosePipeline.Origin.LIBRE, Instant.now(),
+                            )
+                        }
+                        if (effectiveWritePermission()) {
+                            val written = writer.write(toWrite)
+                            ImportStats.record(
+                                this@MainActivity,
+                                ImportStats.Source.LIBRELINKUP, toWrite,
+                            )
+                            written
+                        } else {
+                            -1
+                        }
+                    }.onSuccess { written ->
+                        event("connect", "patient confirmed written=$written")
+                        PollStatus.record(
+                            this@MainActivity, ok = written >= 0,
+                            count = maxOf(written, 0),
+                            error = if (written >= 0) null else "health-connect",
+                            connections = store.session()?.connectionCount ?: -1,
+                        )
+                        refreshStatus()
+                    }.onFailure { e ->
+                        event("connect", "patient confirm write failed ${e.javaClass.simpleName}")
+                        refreshStatus()
+                    }
+                }
+            }
+            .setNegativeButton(R.string.btn_patient_decline) { _, _ ->
+                event("ui", "tap patient decline $masked $hash not-confirmed nothing-written collection-paused")
+                refreshStatus()
+            }
+            .show()
+    }
+
+    // --- LibreView CSV import (v0.4.5) ----------------------------------
+
+    private fun csvDate(epochSecond: Long): String =
+        DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+            .withLocale(Locale.getDefault())
+            .format(Instant.ofEpochSecond(epochSecond).atZone(ZoneId.systemDefault()))
+
+    /** Coverage stats lines for the Health Connect tab sections. */
+    private fun refreshImportStats() {
+        val csvView = findViewById<TextView>(R.id.csv_stats) ?: return
+        val lluView = findViewById<TextView>(R.id.llu_stats) ?: return
+        fun line(stats: ImportStats.Stats, noneRes: Int, res: Int): String =
+            if (stats.isEmpty) {
+                getString(noneRes)
+            } else {
+                getString(
+                    res,
+                    csvDate(stats.firstEpoch!!), csvDate(stats.lastEpoch!!),
+                    stats.recordCount.toInt(), csvDate(stats.lastImportEpoch),
+                )
+            }
+        csvView.text = line(
+            ImportStats.read(this, ImportStats.Source.CSV),
+            R.string.csv_stats_none, R.string.csv_stats,
+        )
+        lluView.text = line(
+            ImportStats.read(this, ImportStats.Source.LIBRELINKUP),
+            R.string.llu_stats_none, R.string.llu_stats,
+        )
+    }
+
+    /**
+     * Reads the picked file (size-capped, memory only — never kept),
+     * parses it, and shows a preview before anything is written.
+     * The export's name/serial fields are never read (see
+     * LibreViewCsv); log events carry counts and dates only.
+     */
+    private fun previewCsvImport(uri: Uri) {
+        val status = findViewById<TextView>(R.id.csv_status)
+        lifecycleScope.launch {
+            val parsed = runCatching {
+                withContext(Dispatchers.IO) {
+                    val text = contentResolver.openInputStream(uri)?.use { input ->
+                        val bytes = input.readBytes()
+                        require(bytes.size <= CSV_MAX_BYTES) { "file too large" }
+                        bytes.toString(Charsets.UTF_8)
+                    } ?: error("cannot open file")
+                    LibreViewCsv.parse(text, ZoneId.systemDefault(), Instant.now())
+                }
+            }
+            parsed.onFailure { e ->
+                event("csv", "import read failed ${e.javaClass.simpleName}")
+                status?.text = getString(R.string.csv_failed, e.javaClass.simpleName)
+            }.onSuccess { result ->
+                event(
+                    "csv",
+                    "preview rows=${result.totalRows} importable=${result.importable} " +
+                        "no-value=${result.skippedNoValue} invalid=${result.skippedInvalid}",
+                )
+                if (result.importable == 0) {
+                    status?.text = getString(
+                        R.string.csv_preview_none,
+                        result.totalRows, result.skippedNoValue, result.skippedInvalid,
+                    )
+                    return@onSuccess
+                }
+                val identity = if (result.maskedGeneratedBy.isNotEmpty()) {
+                    getString(R.string.csv_generated_by, result.maskedGeneratedBy) + "\n\n"
+                } else {
+                    ""
+                }
+                val message = identity + getString(
+                    R.string.csv_preview,
+                    result.importable,
+                    csvDate(result.firstTime!!.epochSecond),
+                    csvDate(result.lastTime!!.epochSecond),
+                    result.skippedNoValue, result.skippedInvalid,
+                )
+                AlertDialog.Builder(this@MainActivity, R.style.Theme_LibreBridge_Dialog)
+                    .setTitle(R.string.csv_preview_title)
+                    .setMessage(message)
+                    .setPositiveButton(R.string.btn_csv_confirm) { _, _ ->
+                        event(
+                            "ui",
+                            "tap csv import confirm identity-confirmed " +
+                                "generated-by=${result.maskedGeneratedBy} n=${result.importable}",
+                        )
+                        confirmCsvImport(result)
+                    }
+                    .setNegativeButton(R.string.btn_csv_cancel) { _, _ ->
+                        event(
+                            "ui",
+                            "tap csv import cancel nothing-written " +
+                                "would-import=${result.importable}",
+                        )
+                        status?.text = getString(
+                            R.string.csv_cancelled_stats,
+                            result.importable,
+                            csvDate(result.firstTime!!.epochSecond),
+                            csvDate(result.lastTime!!.epochSecond),
+                            result.skippedNoValue, result.skippedInvalid,
+                        )
+                    }
+                    .show()
+            }
+        }
+    }
+
+    private fun confirmCsvImport(result: LibreViewCsv.Result) {
+        val status = findViewById<TextView>(R.id.csv_status)
+        lifecycleScope.launch {
+            if (!effectiveWritePermission()) {
+                event("csv", "import blocked no-hc-permission")
+                status?.text = getString(R.string.csv_no_permission)
+                return@launch
+            }
+            runCatching { writer.write(result.points) }
+                .onSuccess { written ->
+                    ImportStats.record(this@MainActivity, ImportStats.Source.CSV, result.points)
+                    event("csv", "imported written=$written")
+                    status?.text = getString(R.string.csv_imported, written)
+                    refreshStatus()
+                }
+                .onFailure { e ->
+                    if (e is SecurityException) setRevokePending(true)
+                    event("csv", "import failed ${e.javaClass.simpleName}")
+                    status?.text = getString(R.string.csv_failed, e.javaClass.simpleName)
+                    refreshStatus()
+                }
         }
     }
 
@@ -384,12 +634,19 @@ connect(email.text.toString().trim(), password.text.toString())
 
         val connected = store.credentials() != null
         disconnect?.visibility = if (connected) View.VISIBLE else View.GONE
+        val sessionNow = store.session()
+        val gatePendingNow = connected && sessionNow != null &&
+            sessionNow.connectionCount > 0 &&
+            !PatientGate.isConfirmed(this, sessionNow.patientId)
+        findViewById<Button>(R.id.btn_confirm_patient)?.visibility =
+            if (gatePendingNow) View.VISIBLE else View.GONE
         if (connectStatus != null && !keepConnectText) {
             // Four distinguishable states: not connected / signed in
             // waiting for an invite (0 connections) / connected to N
             // shared connection(s) / saved sign-in not yet verified.
             val session = store.session()
             connectStatus.text = when {
+                gatePendingNow -> patientPausedText()
                 !connected -> getString(R.string.connect_status_none)
                 session == null -> getString(R.string.connect_status_unverified)
                 session.connectionCount == 0 -> getString(
@@ -414,6 +671,12 @@ connect(email.text.toString().trim(), password.text.toString())
                 last.error == "no-follower" -> getString(
                     R.string.poll_status_no_follower, time,
                 )
+                last.error == "patient-unconfirmed" -> getString(
+                    R.string.poll_status_patient, time,
+                )
+                last.error == "mock-mode" -> getString(
+                    R.string.poll_status_mock, time, last.count,
+                )
                 last.error == "health-connect" -> getString(
                     R.string.poll_status_no_hc, time, last.count,
                 )
@@ -421,6 +684,7 @@ connect(email.text.toString().trim(), password.text.toString())
             }
         }
 
+        refreshImportStats()
         lifecycleScope.launch {
             val granted = effectiveWritePermission()
             val prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -448,7 +712,8 @@ connect(email.text.toString().trim(), password.text.toString())
     // --- developer menu -------------------------------------------------
 
     private fun showDevMenu() {
-        event("screen", "dev menu opened")
+        DevMode.markMenuOpened(this)
+        event("screen", "dev menu opened mock-mode=${DevMode.mockMode(this)}")
         val view = layoutInflater.inflate(R.layout.dialog_dev, null)
         val devStatus = view.findViewById<TextView>(R.id.dev_status)
         val openHealth = view.findViewById<Button>(R.id.btn_open_health_connect)
@@ -476,17 +741,14 @@ connect(email.text.toString().trim(), password.text.toString())
         // in both units, so the mmol/L display in Health Connect is
         // recognisable as the same obviously-fake values.
         val now = Instant.now()
-        val points = GlucosePipeline.parseAndMap(
-            MockData.buildPayload(now, ZoneId.systemDefault(), Locale.getDefault()),
-            GlucosePipeline.Origin.MOCK, now,
-        )
+        val points = MockData.points(now, ZoneId.systemDefault(), Locale.getDefault())
         val timeFormat = DateTimeFormatter.ofPattern("HH:mm")
-        val preview = points.takeLast(DEV_PREVIEW_COUNT).joinToString("\n") { point ->
+        val preview = points.joinToString("\n") { point ->
             val time = point.time.atZone(ZoneId.systemDefault()).format(timeFormat)
             "%s  %s".format(Locale.US, time, GlucoseUnits.format(point.mgPerDl, Locale.getDefault()))
         }
         view.findViewById<TextView>(R.id.dev_mock_list).text =
-            getString(R.string.dev_mock_list_title, DEV_PREVIEW_COUNT) + "\n" + preview
+            getString(R.string.dev_mock_list_title, points.size) + "\n" + preview
 
         val writeButton = view.findViewById<Button>(R.id.btn_import_mock)
         val deleteButton = view.findViewById<Button>(R.id.btn_delete_mock)
@@ -508,21 +770,80 @@ connect(email.text.toString().trim(), password.text.toString())
             refreshDevGate()
             refreshStatus()
         }
+        // Toggle (v0.4.5): write mock data, or run one real
+        // LibreLinkUp collection round. Persisted; mock is the
+        // default so a reviewer never triggers a real sign-in.
+        val mockToggle = view.findViewById<Switch>(R.id.dev_mock_toggle)
+        mockToggle.isChecked = DevMode.mockMode(this)
+        fun applyToggle() {
+            writeButton.text = getString(
+                if (mockToggle.isChecked) R.string.btn_import_mock
+                else R.string.btn_write_real,
+            )
+        }
+        applyToggle()
+        mockToggle.setOnCheckedChangeListener { _, checked ->
+            event("ui", "dev toggle mock-mode=$checked")
+            DevMode.setMockMode(this, checked)
+            applyToggle()
+        }
         writeButton.setOnClickListener {
-            event("ui", "dev tap write mock")
-            lifecycleScope.launch {
-                runCatching {
-                    val at = Instant.now()
-                    val payload = MockData.buildPayload(at, ZoneId.systemDefault(), Locale.getDefault())
-                    val mockPoints = GlucosePipeline.parseAndMap(
-                        payload, GlucosePipeline.Origin.MOCK, at,
-                    )
-                    writer.write(mockPoints)
-                }.onSuccess {
-                    event("dev", "mock written n=$it")
-                    report(getString(R.string.dev_imported, it), verifyInHealthConnect = true)
+            if (mockToggle.isChecked) {
+                event("ui", "dev tap write mock")
+                lifecycleScope.launch {
+                    runCatching {
+                        val at = Instant.now()
+                        writer.write(
+                            MockData.points(at, ZoneId.systemDefault(), Locale.getDefault()),
+                        )
+                    }.onSuccess {
+                        event("dev", "mock written n=$it")
+                        report(getString(R.string.dev_imported, it), verifyInHealthConnect = true)
+                    }.onFailure { devFailure(it) }
                 }
-                    .onFailure { devFailure(it) }
+            } else {
+                event("ui", "dev tap collect real")
+                lifecycleScope.launch {
+                    runCatching {
+                        withContext(Dispatchers.IO) {
+                            val payload = LibreLinkUpClient(store).fetchGraph()
+                            val realPoints = GlucosePipeline.parseAndMap(
+                                payload, GlucosePipeline.Origin.LIBRE, Instant.now(),
+                            )
+                            ImportStats.record(
+                                this@MainActivity,
+                                ImportStats.Source.LIBRELINKUP, realPoints,
+                            )
+                            if (!PatientGate.isConfirmed(
+                                    this@MainActivity, store.session()?.patientId,
+                                )
+                            ) {
+                                -2 // stats-only: unconfirmed patient
+                            } else {
+                                writer.write(realPoints)
+                            }
+                        }
+                    }.onSuccess {
+                        if (it == -2) {
+                            event("dev", "real collect patient-unconfirmed stats-only written=0")
+                            report(patientPausedText())
+                        } else {
+                            event("dev", "real collected written n=$it")
+                            report(
+                                getString(R.string.dev_real_written, it),
+                                verifyInHealthConnect = true,
+                            )
+                        }
+                        refreshStatus()
+                    }.onFailure { e ->
+                        if (e is LibreLinkUpClient.NoConnectionsException) {
+                            event("dev", "real collect no-follower conn=0")
+                            report(getString(R.string.dev_real_no_follower))
+                        } else {
+                            devFailure(e)
+                        }
+                    }
+                }
             }
         }
         deleteButton.setOnClickListener {
@@ -588,7 +909,7 @@ connect(email.text.toString().trim(), password.text.toString())
             report(getString(R.string.dev_log_cleared))
         }
         // One-tap copy of the FULL log for bug reports, read fresh at
-        // copy time. Identifiers are anonymised (name B*** C***,
+        // copy time. Identifiers are anonymised (name B***L C***N,
         // patient id hash tag, masked email); glucose values are
         // never in the log (counts only).
         view.findViewById<Button>(R.id.btn_copy_log).setOnClickListener {
@@ -715,9 +1036,9 @@ connect(email.text.toString().trim(), password.text.toString())
         private const val KEY_LAST_HC_GRANTED = "last_hc_granted"
         @Volatile private var revokePendingProcess = false
         private const val DEV_MENU_TAPS = 7
-        private const val DEV_PREVIEW_COUNT = 4
         private const val DEV_LOG_SHOWN = 100 // display cap; copy is full
         private const val DEV_LOG_REFRESH_MS = 5_000L
+        private const val CSV_MAX_BYTES = 20 * 1024 * 1024
         private const val OFFICIAL_LINK =
             "https://www.freestyle.abbott/en-ca/support/what-is-the-librelinkup-app.html"
         private const val OFFICIAL_LINK_2 =

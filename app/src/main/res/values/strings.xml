@@ -75,8 +75,8 @@
 
     <!-- Developer menu -->
     <string name="dev_title">Developer menu</string>
-    <string name="dev_body">For review/testing without a LibreLinkUp account. This simulates a scheduled collection: the mock readings below (same packet structure as real data, obviously-fake values in your unit — 49.9/44.4/39.9 mmol/L or 888/777/666 mg/dL) are written to Health Connect through the same pipeline real data uses. Their times are set automatically to the last ~3 hours (12 readings, 15 minutes apart, newest about 15 minutes ago), so look under “Today” in Health Connect. Mock records carry a distinct id prefix, so deleting them never touches real records.</string>
-    <string name="dev_mock_list_title">Mock readings to write (latest %1$d of 12):</string>
+    <string name="dev_body">For review/testing. The toggle chooses what the write button writes: mock data, or one real LibreLinkUp collection round. Mock data is a LibreView-shaped packet (Device / Device Timestamp / Record Type / Historic Glucose fields, obviously-fake values in your unit — 49.9/44.4/39.9 mmol/L or 888/777/666 mg/dL) mapped to Health Connect by the same field mapping a real CSV import uses: 4 readings, 15 minutes apart, newest about 15 minutes ago, so look under Today in Health Connect. Mock records carry clientRecordId mock:… and device LibreBridge/mock; real records carry libre3:… and Abbott / FreeStyle Libre 3 — deleting mock by its id prefix never touches real records.</string>
+    <string name="dev_mock_list_title">Mock readings to write (%1$d):</string>
     <string name="btn_import_mock">Write mock readings</string>
     <string name="btn_delete_mock">Delete mock readings</string>
     <string name="dev_imported">Wrote %1$d mock records. This app can\'t read Health Connect back, so please check manually: Settings → Health Connect → Blood glucose → LibreBridge.</string>
@@ -91,6 +91,44 @@
     <string name="dev_log_cleared">Log cleared.</string>
     <string name="btn_copy_log">Copy full log (anonymised)</string>
     <string name="dev_log_copied">Log copied — anonymised (no names, ids, credentials, or glucose values). Paste it into your report.</string>
+
+
+    <!-- CSV import + stats (v0.4.5) -->
+    <string name="section_csv">Import LibreView CSV</string>
+    <string name="csv_help">Backfill history or repair gaps: export a CSV from LibreView, then import it here. Readings are copied into Health Connect; the file itself is not kept. Records already collected via LibreLinkUp are recognised and not duplicated.</string>
+    <string name="btn_import_csv">Choose LibreView CSV file</string>
+    <string name="csv_stats_none">No CSV imported yet.</string>
+    <string name="csv_stats">Imported coverage: %1$s to %2$s, %3$d records. Last import %4$s.</string>
+    <string name="section_llu_stats">LibreLinkUp collection</string>
+    <string name="llu_stats_none">No readings collected via LibreLinkUp yet.</string>
+    <string name="llu_stats">Collected coverage: %1$s to %2$s, %3$d records. Last collection %4$s.</string>
+    <string name="stats_note">Only this coverage summary (dates and counts) is kept on the phone — never the readings themselves.</string>
+    <string name="csv_preview_title">Import this file?</string>
+    <string name="csv_preview">%1$d readings can be imported (%2$s to %3$s). %4$d rows have no glucose value and %5$d rows are invalid; those are skipped.</string>
+    <string name="csv_preview_none">No importable readings in this file (%1$d rows, %2$d without a glucose value, %3$d invalid). Is it a LibreView glucose CSV export?</string>
+    <string name="btn_csv_confirm">Import</string>
+    <string name="btn_csv_cancel">Cancel</string>
+    <string name="csv_imported">Imported %1$d records into Health Connect.</string>
+    <string name="csv_failed">CSV import failed: %1$s</string>
+    <string name="csv_no_permission">Grant the Health Connect write permission above first, then import again.</string>
+    <string name="dev_mock_toggle">Write mock data (off = one real LibreLinkUp collection)</string>
+    <string name="btn_write_real">Collect real readings now</string>
+    <string name="dev_real_written">Collected and wrote %1$d real records.</string>
+    <string name="dev_real_no_follower">Signed in, but 0 shared connections — nothing to collect yet.</string>
+
+
+    <string name="patient_gate_title">Whose readings are these?</string>
+    <string name="patient_gate_body">Health Connect cannot check whose readings these are — anything LibreBridge writes becomes this phone owner\'s health data. The shared connection is %1$s (%2$s). Confirm this is the phone owner\'s own data before anything is written. If it is a family member\'s, do not confirm: connect it on their phone instead. Choosing Not now writes nothing to Health Connect: readings may still be pulled for statistics only (counts and date range), then discarded — values are never stored. LibreBridge stays signed in and you can re-confirm anytime.</string>
+    <string name="btn_patient_confirm">Yes — this phone owner\'s data</string>
+    <string name="btn_patient_decline">Not now</string>
+    <string name="patient_paused">Not confirmed — nothing written to Health Connect (statistics only, values discarded). Shared connection %1$s (%2$s) waits for your confirmation.</string>
+    <string name="btn_patient_review">Re-confirm whose data this is</string>
+    <string name="poll_status_patient">Last checked %1$s — not confirmed, statistics only, nothing written. Waiting for you to confirm whose readings these are.</string>
+    <string name="csv_generated_by">This file was generated by %1$s. Importing writes these readings into this phone owner\'s Health Connect — only continue if they are the phone owner\'s own readings.</string>
+
+    <string name="mock_mode_paused">Mock mode is on: %1$d real readings counted for statistics only, none written to Health Connect. Turn mock off in the developer menu to collect for real.</string>
+    <string name="poll_status_mock">Last checked %1$s — mock mode: %2$d real readings counted for statistics only, none written.</string>
+    <string name="csv_cancelled_stats">Import cancelled — nothing written. If imported: %1$d readings (%2$s to %3$s), %4$d rows without a value and %5$d invalid skipped.</string>
 
     <string name="privacy_title">Privacy policy</string>
     <string name="privacy_body">LibreBridge writes blood glucose records to Health Connect on this device only. It never reads health data. No developer server, analytics, or ads: readings move from Abbott\'s cloud (via a LibreLinkUp follower account the wearer invited) to this phone to Health Connect, and nowhere else. LibreBridge handles and moves readings but never stores them — glucose data passes through memory only and is never written to disk; only the encrypted login token and small status/log metadata stay on this phone, and logs are anonymised (no names, ids, credentials, or glucose values). Designed with HIPAA privacy principles in mind (minimum necessary, no storage) — a design commitment, not a HIPAA certification. The follower sign-in is encrypted with a key in this phone\'s keystore and never leaves the phone. Records can be deleted and access revoked in Health Connect settings. See \"How it works &amp; your data\" in the app for the full pathway.</string>

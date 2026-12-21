@@ -27,13 +27,30 @@ object GlucosePipeline {
         val idPrefix: String,
         val deviceManufacturer: String,
         val deviceModel: String,
+        val recordingMethod: RecordingMethod = RecordingMethod.AUTO,
     ) {
         LIBRE("libre3", "Abbott", "FreeStyle Libre 3"),
+
+        // LibreView CSV import: same libre3: id scheme as the
+        // LibreLinkUp path, so a CSV backfill and a collection round
+        // covering the same timestamp upsert one record, never two.
+        LIBRE_CSV("libre3", "Abbott", "FreeStyle Libre 3"),
         MOCK("mock", "LibreBridge", "mock"),
     }
 
     /** Native unit a point is written in (mock follows locale). */
     enum class NativeUnit { MG_PER_DL, MMOL_PER_L }
+
+    /**
+     * Health Connect recording method. AUTO = a device/sensor
+     * recorded the data. Both real sources are AUTO: the sensor
+     * recorded the readings whether they arrive via LibreLinkUp
+     * collection or a LibreView CSV file the user imports — the
+     * import is transport, not hand entry, so MANUAL would falsely
+     * claim the user typed the values (and manualEntry makes device
+     * attribution optional, weakening the Abbott source marking).
+     */
+    enum class RecordingMethod { AUTO, MANUAL }
 
     /** One glucose point ready to become a Health Connect record. */
     data class MappedPoint(
@@ -49,6 +66,7 @@ object GlucosePipeline {
         val clientRecordId: String,
         val deviceManufacturer: String,
         val deviceModel: String,
+        val recordingMethod: RecordingMethod = RecordingMethod.AUTO,
     )
 
     const val MIN_MG_PER_DL = 0.0

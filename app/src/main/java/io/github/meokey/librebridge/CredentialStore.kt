@@ -59,7 +59,7 @@ class CredentialStore(context: Context) {
         val accountId: String,
         val patientId: String,
         val connectionCount: Int = -1,
-        // Already anonymised ("B*** C***") at parse time; the real
+        // Already anonymised ("B***L C***N") at parse time; the real
         // name is never stored, shown, or logged (v0.4.4).
         val patientMaskedName: String = "",
         // Token expiry (epoch seconds, 0 = unknown) for diagnostics;

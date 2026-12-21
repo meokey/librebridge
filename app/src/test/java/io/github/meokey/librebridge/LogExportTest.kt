@@ -9,9 +9,12 @@ import org.junit.Test
 class LogExportTest {
 
     @Test
-    fun `names keep first letters only`() {
-        assertEquals("B*** C***", Anonymize.maskName("Bill Chen"))
-        assertEquals("W***", Anonymize.maskName("  Weiwei "))
+    fun `names keep first and last letters only`() {
+        assertEquals("B***L C***N", Anonymize.maskName("Bill Chen"))
+        assertEquals("W***I L***", Anonymize.maskName("Weiwei Li")) // 2-letter part: first only
+        assertEquals("B***", Anonymize.maskName("Bo"))
+        assertEquals("B***", Anonymize.maskName("B"))
+        assertEquals("W***I", Anonymize.maskName("  Weiwei "))
         assertEquals("", Anonymize.maskName(""))
     }
 
@@ -52,7 +55,7 @@ class LogExportTest {
             connectionCount = 1,
             roundLines = listOf("12/20/26, 10:15 PM  ok  n=12 conn=1"),
         )
-        assertTrue(export.contains("B*** C***"))
+        assertTrue(export.contains("B***L C***N"))
         assertTrue(export.contains("b***@e***.com"))
         assertFalse(export.contains("Bill"))
         assertFalse(export.contains("patient-123"))
@@ -66,7 +69,7 @@ class LogExportTest {
         val info = LibreLinkUpClient.parseConnectionInfo(json)
         assertEquals(1, info.count)
         assertEquals("p1", info.patientId)
-        assertEquals("B*** C***", info.maskedName)
+        assertEquals("B***L C***N", info.maskedName)
     }
 
     @Test
@@ -114,5 +117,26 @@ class LogExportTest {
         assertNull(PollStatus.sanitizeError("user bill@example.com failed"))
         assertNull(PollStatus.sanitizeError("x".repeat(41)))
         assertNull(PollStatus.sanitizeError(null))
+    }
+
+    @Test
+    fun `redact keeps hyphenated field names but scrubs real tokens`() {
+        // v0.4.4 bug: the env-header field name itself was scrubbed.
+        assertEquals(
+            "background-data-restricted: true",
+            Anonymize.redact("background-data-restricted: true"),
+        )
+        assertEquals(
+            "token [redacted]",
+            Anonymize.redact("token abcdefghijklmnopqrstuvwxyz012345"),
+        )
+    }
+
+    @Test
+    fun `api status distinguishes login rejection from success`() {
+        assertEquals(0, LibreLinkUpClient.apiStatus("{\"status\":0,\"data\":{}}"))
+        assertEquals(2, LibreLinkUpClient.apiStatus("{\"status\":2}"))
+        assertEquals(null, LibreLinkUpClient.apiStatus("{\"data\":{}}"))
+        assertEquals(null, LibreLinkUpClient.apiStatus("not json"))
     }
 }
