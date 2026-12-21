@@ -56,6 +56,10 @@ class LogExportTest {
             roundLines = listOf("12/20/26, 10:15 PM  ok  n=12 conn=1"),
         )
         assertTrue(export.contains("B***L C***N"))
+        assertTrue(export.contains(
+            "only masked names/emails and hashed identifiers; " +
+                "never credentials or glucose values"))
+        assertFalse(export.contains("no names, ids"))
         assertTrue(export.contains("b***@e***.com"))
         assertFalse(export.contains("Bill"))
         assertFalse(export.contains("patient-123"))
