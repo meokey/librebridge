@@ -152,7 +152,37 @@
                 android:layout_marginTop="4dp" />
         </LinearLayout>
 
-        <!-- Section 1b: collection frequency (independent of connect) -->
+        <!-- Section 1b: LibreLinkUp collection stats (v0.4.6, moved from HC tab) -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/card_bg"
+            android:orientation="vertical"
+            android:padding="18dp">
+
+            <TextView
+                style="@style/SectionTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/section_llu_stats" />
+
+            <TextView
+                android:id="@+id/llu_stats"
+                style="@style/Body"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp" />
+
+            <TextView
+                style="@style/Subtitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/stats_note" />
+        </LinearLayout>
+
+        <!-- Section 1c: collection frequency (independent of connect) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -218,6 +248,24 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:visibility="gone">
+
+
+        <!-- Mock-mode highlight (v0.4.6): visible on HC tab while dev
+             mock mode holds real writes to statistics only. -->
+        <TextView
+            android:id="@+id/mock_banner"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/badge_required"
+            android:gravity="center"
+            android:minHeight="44dp"
+            android:padding="10dp"
+            android:text="@string/mock_banner"
+            android:textColor="#92400E"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
 
         <!-- Section 2: Health Connect -->
         <LinearLayout
@@ -297,7 +345,51 @@
         </LinearLayout>
 
 
-        <!-- Section 2b: LibreView CSV import + stats (v0.4.5) -->
+
+        <!-- Section 2b: owner name confirmation (v0.4.6). Only the
+             name hash is stored; no patient id is shown. -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/card_bg"
+            android:orientation="vertical"
+            android:padding="18dp">
+
+            <TextView
+                style="@style/SectionTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/section_name" />
+
+            <TextView
+                style="@style/Body"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/name_help" />
+
+            <TextView
+                android:id="@+id/name_status"
+                style="@style/Body"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp" />
+
+            <Button
+                android:id="@+id/btn_name_confirm"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:background="@drawable/btn_primary"
+                android:minHeight="52dp"
+                android:text="@string/btn_name_set"
+                android:textAllCaps="false"
+                android:textColor="@color/btn_primary_text"
+                android:textSize="16sp" />
+        </LinearLayout>
+
+        <!-- Section 2c: LibreView CSV import + stats (v0.4.5) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -346,35 +438,6 @@
                 android:layout_marginTop="10dp" />
         </LinearLayout>
 
-        <!-- Section 2c: LibreLinkUp import stats (v0.4.5) -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:background="@drawable/card_bg"
-            android:orientation="vertical"
-            android:padding="18dp">
-
-            <TextView
-                style="@style/SectionTitle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/section_llu_stats" />
-
-            <TextView
-                android:id="@+id/llu_stats"
-                style="@style/Body"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp" />
-
-            <TextView
-                style="@style/Subtitle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="@string/stats_note" />
-        </LinearLayout>
 
             </LinearLayout>
 
@@ -485,42 +548,6 @@
                 android:textColor="@color/btn_secondary_text"
                 android:textSize="15sp" />
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    style="@style/OptionTitle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/opt_internet_title" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp"
-                    android:background="@drawable/badge_required"
-                    android:drawableStart="@drawable/ic_lock"
-                    android:drawablePadding="5dp"
-                    android:gravity="center_vertical"
-                    android:minHeight="28dp"
-                    android:paddingHorizontal="12dp"
-                    android:paddingVertical="4dp"
-                    android:text="@string/badge_required"
-                    android:textColor="#92400E"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-
-            <TextView
-                style="@style/Body"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:text="@string/opt_internet_body" />
 
         </LinearLayout>
 

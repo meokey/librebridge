@@ -112,14 +112,33 @@ class LibreViewCsvTest {
     }
 
     @Test
-    fun `patient gate writes only on exact confirmed hash`() {
-        val hash = PatientGate.hashTag("patient-1")
+    fun `patient gate writes only on exact owner name hash`() {
+        val hash = Anonymize.nameHash("Test", "Person")
         assertTrue(PatientGate.decide(hash, hash))
-        assertFalse(PatientGate.decide(hash, PatientGate.hashTag("patient-2")))
+        assertFalse(PatientGate.decide(hash, Anonymize.nameHash("Other", "Person")))
         assertFalse(PatientGate.decide(null, hash))
         assertFalse(PatientGate.decide(hash, null))
-        assertEquals(null, PatientGate.hashTag(""))
-        assertEquals(null, PatientGate.hashTag(null))
+        assertFalse(PatientGate.decide("", hash))
+        // Normalised: case/whitespace differences still match.
+        assertEquals(hash, Anonymize.nameHash(" test ", "PERSON"))
+        assertEquals(hash, Anonymize.nameHashOfFull("Test Person"))
+        assertEquals(null, Anonymize.nameHash("", "Person"))
+        assertEquals(null, Anonymize.nameHashOfFull("Test"))
+    }
+
+    @Test
+    fun `csv generated-by name hash matches owner hash`() {
+        val result = LibreViewCsv.parse(sample, zone, now)
+        assertEquals(
+            Anonymize.nameHash("Test", "Person"), result.generatedByNameHash,
+        )
+        assertFalse(result.corrupted)
+    }
+
+    @Test
+    fun `connect greyed while password empty`() {
+        assertFalse(MainActivity.connectEnabled(""))
+        assertTrue(MainActivity.connectEnabled("x"))
     }
 
     @Test
@@ -127,6 +146,7 @@ class LibreViewCsvTest {
         val result = LibreViewCsv.parse("a,b,c\n1,2,3", zone, now)
         assertEquals(0, result.importable)
         assertEquals(0, result.totalRows)
+        assertTrue(result.corrupted)
     }
 
     @Test

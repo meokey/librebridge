@@ -7,11 +7,15 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.os.UserManager
 import android.provider.Settings
+import android.text.Editable
+import android.text.TextWatcher
 import android.util.Log
 import android.view.View
 import android.widget.Button
 import android.widget.EditText
+import android.widget.LinearLayout
 import android.widget.RadioGroup
 import android.widget.Switch
 import android.widget.TextView
@@ -193,17 +197,62 @@ class MainActivity : ComponentActivity() {
             refreshStatus()
         }
 
-        findViewById<Button>(R.id.btn_connect).setOnClickListener {
-connect(email.text.toString().trim(), password.text.toString())
+        val connectButton = findViewById<Button>(R.id.btn_connect)
+        // Connect greyed while the password is empty (v0.4.6): with a
+        // valid saved connection there is nothing to redo, and a
+        // fresh sign-in always needs the password (never saved).
+        fun refreshConnectEnabled() {
+            connectButton.isEnabled = connectEnabled(password.text.toString())
+        }
+        password.addTextChangedListener(object : TextWatcher {
+            override fun afterTextChanged(s: Editable?) = refreshConnectEnabled()
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+        })
+        refreshConnectEnabled()
+        connectButton.setOnClickListener {
+            val session = store.session()
+            val tokenValid = session != null &&
+                (session.tokenExpiresAt == 0L ||
+                    session.tokenExpiresAt > Instant.now().epochSecond)
+            if (tokenValid) {
+                // Re-connecting replaces the saved token / resets the
+                // follower connection: confirm first (v0.4.6).
+                event("ui", "tap connect with valid token reset warned")
+                AlertDialog.Builder(this, R.style.Theme_LibreBridge_Dialog)
+                    .setTitle(R.string.connect_reset_title)
+                    .setMessage(R.string.connect_reset_body)
+                    .setPositiveButton(R.string.btn_connect_reset) { _, _ ->
+                        event("ui", "tap connect reset confirmed")
+                        connect(email.text.toString().trim(), password.text.toString())
+                    }
+                    .setNegativeButton(R.string.btn_cancel) { _, _ ->
+                        event("ui", "tap connect reset cancelled")
+                    }
+                    .show()
+            } else {
+                connect(email.text.toString().trim(), password.text.toString())
+            }
         }
         findViewById<Button>(R.id.btn_disconnect).setOnClickListener {
-            event("ui", "tap disconnect credentials cleared log kept")
-            store.clearCredentials()
-            PollStatus.clear(this)
-            findViewById<TextView>(R.id.poll_status)?.text = ""
-            PollWorker.cancel(this)
-            password.text.clear()
-            refreshStatus()
+            // Confirm before deleting the token (v0.4.6).
+            event("ui", "tap disconnect confirm shown")
+            AlertDialog.Builder(this, R.style.Theme_LibreBridge_Dialog)
+                .setTitle(R.string.disconnect_title)
+                .setMessage(R.string.disconnect_body)
+                .setPositiveButton(R.string.btn_disconnect) { _, _ ->
+                    event("ui", "tap disconnect confirmed credentials cleared log kept")
+                    store.clearCredentials()
+                    PollStatus.clear(this)
+                    findViewById<TextView>(R.id.poll_status)?.text = ""
+                    PollWorker.cancel(this)
+                    password.text.clear()
+                    refreshStatus()
+                }
+                .setNegativeButton(R.string.btn_cancel) { _, _ ->
+                    event("ui", "tap disconnect cancelled")
+                }
+                .show()
         }
         findViewById<Button>(R.id.btn_grant).setOnClickListener {
             event("ui", "tap grant write permission")
@@ -247,6 +296,10 @@ connect(email.text.toString().trim(), password.text.toString())
             event("ui", "tap review patient identity")
             showPatientGateDialog(null)
         }
+        findViewById<Button>(R.id.btn_name_confirm).setOnClickListener {
+            event("ui", "tap owner name confirm")
+            showOwnerNameDialog()
+        }
         findViewById<Button>(R.id.btn_import_csv).setOnClickListener {
             event("ui", "tap import csv opens file picker")
             pickCsv.launch(arrayOf("text/csv", "text/comma-separated-values", "text/plain", "*/*"))
@@ -265,6 +318,66 @@ connect(email.text.toString().trim(), password.text.toString())
             }
         }
         refreshStatus()
+        // Owner name unset: first thing after consent (v0.4.6).
+        if (PatientGate.ownerNameHash(this) == null && !namePromptShownProcess) {
+            namePromptShownProcess = true
+            showOwnerNameDialog()
+        }
+    }
+
+    /**
+     * Owner first+last name confirmation (v0.4.6). Prefilled from the
+     * Android user profile name when available without extra
+     * permission (often just a nickname, so the user confirms/edits);
+     * no READ_CONTACTS. Only the name hash + masked name are stored.
+     */
+    private fun showOwnerNameDialog() {
+        val profile = runCatching {
+            getSystemService(UserManager::class.java)?.userName
+        }.getOrNull()?.trim().orEmpty()
+        val parts = profile.split(Regex("""\s+""")).filter { it.isNotEmpty() }
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(48, 16, 48, 0)
+        }
+        fun field(hintRes: Int, value: String) = EditText(this).apply {
+            hint = getString(hintRes)
+            setText(value)
+            minHeight = 140
+            textSize = 16f
+        }
+        val first = field(R.string.label_first_name, parts.firstOrNull().orEmpty())
+        val last = field(
+            R.string.label_last_name, parts.drop(1).joinToString(" "),
+        )
+        container.addView(first)
+        container.addView(last)
+        event("screen", "owner name dialog shown prefilled=${parts.isNotEmpty()}")
+        val dialog = AlertDialog.Builder(this, R.style.Theme_LibreBridge_Dialog)
+            .setTitle(R.string.name_dialog_title)
+            .setMessage(R.string.name_dialog_body)
+            .setView(container)
+            .setPositiveButton(R.string.btn_name_save, null)
+            .setNegativeButton(R.string.btn_cancel) { _, _ ->
+                event("ui", "tap owner name cancel nothing stored")
+            }
+            .show()
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            val firstName = first.text.toString().trim()
+            val lastName = last.text.toString().trim()
+            if (firstName.isEmpty() || lastName.isEmpty()) {
+                event("ui", "owner name save blocked empty part")
+                return@setOnClickListener // keep dialog open
+            }
+            PatientGate.setOwnerName(this, firstName, lastName)
+            event(
+                "ui",
+                "owner name saved hash-only masked=" +
+                    Anonymize.maskName("$firstName $lastName"),
+            )
+            dialog.dismiss()
+            refreshStatus()
+        }
     }
 
     /** Bottom tab bar: exactly one tab container visible at a time. */
@@ -332,7 +445,7 @@ connect(email.text.toString().trim(), password.text.toString())
                     val hold = when {
                         DevMode.realWritesHeld(this@MainActivity) -> "mock-mode"
                         !PatientGate.isConfirmed(
-                            this@MainActivity, store.session()?.patientId,
+                            this@MainActivity, store.session()?.patientNameHash,
                         ) -> "patient-unconfirmed"
                         else -> null
                     }
@@ -416,7 +529,6 @@ connect(email.text.toString().trim(), password.text.toString())
         return getString(
             R.string.patient_paused,
             session?.patientMaskedName?.takeIf { it.isNotEmpty() } ?: "?",
-            PatientGate.hashTag(session?.patientId) ?: "patient#none",
         )
     }
 
@@ -429,16 +541,15 @@ connect(email.text.toString().trim(), password.text.toString())
      */
     private fun showPatientGateDialog(points: List<GlucosePipeline.MappedPoint>?) {
         val session = store.session() ?: return
-        val patientId = session.patientId.takeIf { it.isNotEmpty() } ?: return
+        val nameHash = session.patientNameHash.takeIf { it.isNotEmpty() } ?: return
         val masked = session.patientMaskedName.takeIf { it.isNotEmpty() } ?: "?"
-        val hash = PatientGate.hashTag(patientId) ?: "patient#none"
-        event("screen", "patient gate shown $masked $hash")
+        event("screen", "patient gate shown $masked")
         AlertDialog.Builder(this, R.style.Theme_LibreBridge_Dialog)
             .setTitle(R.string.patient_gate_title)
-            .setMessage(getString(R.string.patient_gate_body, masked, hash))
+            .setMessage(getString(R.string.patient_gate_body, masked))
             .setPositiveButton(R.string.btn_patient_confirm) { _, _ ->
-                event("ui", "tap patient confirm $masked $hash")
-                PatientGate.confirm(this, patientId, masked)
+                event("ui", "tap patient confirm $masked")
+                PatientGate.setOwnerNameHash(this, nameHash, masked)
                 lifecycleScope.launch {
                     runCatching {
                         val toWrite = points ?: withContext(Dispatchers.IO) {
@@ -473,7 +584,7 @@ connect(email.text.toString().trim(), password.text.toString())
                 }
             }
             .setNegativeButton(R.string.btn_patient_decline) { _, _ ->
-                event("ui", "tap patient decline $masked $hash not-confirmed nothing-written collection-paused")
+                event("ui", "tap patient decline $masked not-confirmed nothing-written stats-only")
                 refreshStatus()
             }
             .show()
@@ -531,24 +642,42 @@ connect(email.text.toString().trim(), password.text.toString())
             }
             parsed.onFailure { e ->
                 event("csv", "import read failed ${e.javaClass.simpleName}")
-                status?.text = getString(R.string.csv_failed, e.javaClass.simpleName)
+                showCsvBlockedDialog(getString(R.string.csv_corrupted))
             }.onSuccess { result ->
                 event(
                     "csv",
                     "preview rows=${result.totalRows} importable=${result.importable} " +
-                        "no-value=${result.skippedNoValue} invalid=${result.skippedInvalid}",
+                        "no-value=${result.skippedNoValue} invalid=${result.skippedInvalid} " +
+                        "corrupted=${result.corrupted}",
                 )
+                if (result.corrupted) {
+                    showCsvBlockedDialog(getString(R.string.csv_corrupted))
+                    return@onSuccess
+                }
                 if (result.importable == 0) {
-                    status?.text = getString(
-                        R.string.csv_preview_none,
-                        result.totalRows, result.skippedNoValue, result.skippedInvalid,
+                    // 0 records: Import greyed, Cancel only (v0.4.6).
+                    showCsvBlockedDialog(
+                        getString(
+                            R.string.csv_preview_none,
+                            result.totalRows, result.skippedNoValue,
+                            result.skippedInvalid,
+                        ),
                     )
                     return@onSuccess
                 }
-                val identity = if (result.maskedGeneratedBy.isNotEmpty()) {
-                    getString(R.string.csv_generated_by, result.maskedGeneratedBy) + "\n\n"
-                } else {
-                    ""
+                // Name-hash check (v0.4.6): same hash as the confirmed
+                // owner name -> plain stats preview; different (or
+                // owner unset / no name in file) -> masked re-confirm.
+                val nameMatches = PatientGate.decide(
+                    PatientGate.ownerNameHash(this@MainActivity),
+                    result.generatedByNameHash.takeIf { it.isNotEmpty() },
+                )
+                val identity = when {
+                    result.maskedGeneratedBy.isEmpty() -> ""
+                    nameMatches ->
+                        getString(R.string.csv_generated_by, result.maskedGeneratedBy) + "\n\n"
+                    else ->
+                        getString(R.string.csv_name_mismatch, result.maskedGeneratedBy) + "\n\n"
                 }
                 val message = identity + getString(
                     R.string.csv_preview,
@@ -563,7 +692,7 @@ connect(email.text.toString().trim(), password.text.toString())
                     .setPositiveButton(R.string.btn_csv_confirm) { _, _ ->
                         event(
                             "ui",
-                            "tap csv import confirm identity-confirmed " +
+                            "tap csv import confirm name-match=$nameMatches " +
                                 "generated-by=${result.maskedGeneratedBy} n=${result.importable}",
                         )
                         confirmCsvImport(result)
@@ -585,6 +714,19 @@ connect(email.text.toString().trim(), password.text.toString())
                     .show()
             }
         }
+    }
+
+    /** Corrupted / 0-record CSV: Import greyed, Cancel only. */
+    private fun showCsvBlockedDialog(message: String) {
+        val dialog = AlertDialog.Builder(this, R.style.Theme_LibreBridge_Dialog)
+            .setTitle(R.string.csv_preview_title)
+            .setMessage(message)
+            .setPositiveButton(R.string.btn_csv_confirm, null)
+            .setNegativeButton(R.string.btn_csv_cancel) { _, _ ->
+                event("ui", "tap csv blocked cancel nothing-written")
+            }
+            .show()
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
     }
 
     private fun confirmCsvImport(result: LibreViewCsv.Result) {
@@ -637,7 +779,7 @@ connect(email.text.toString().trim(), password.text.toString())
         val sessionNow = store.session()
         val gatePendingNow = connected && sessionNow != null &&
             sessionNow.connectionCount > 0 &&
-            !PatientGate.isConfirmed(this, sessionNow.patientId)
+            !PatientGate.isConfirmed(this, sessionNow.patientNameHash)
         findViewById<Button>(R.id.btn_confirm_patient)?.visibility =
             if (gatePendingNow) View.VISIBLE else View.GONE
         if (connectStatus != null && !keepConnectText) {
@@ -684,6 +826,24 @@ connect(email.text.toString().trim(), password.text.toString())
             }
         }
 
+        // Owner-name section + mock highlight (v0.4.6).
+        findViewById<TextView>(R.id.name_status)?.text =
+            PatientGate.ownerMaskedName(this)?.let {
+                getString(R.string.name_status_set, it)
+            } ?: getString(R.string.name_status_none)
+        findViewById<Button>(R.id.btn_name_confirm)?.text = getString(
+            if (PatientGate.ownerNameHash(this) == null) {
+                R.string.btn_name_set
+            } else {
+                R.string.btn_name_change
+            },
+        )
+        findViewById<View>(R.id.mock_banner)?.visibility =
+            if (DevMode.realWritesHeld(this)) View.VISIBLE else View.GONE
+        findViewById<EditText>(R.id.input_password)?.let { password ->
+            findViewById<Button>(R.id.btn_connect)?.isEnabled =
+                connectEnabled(password.text.toString())
+        }
         refreshImportStats()
         lifecycleScope.launch {
             val granted = effectiveWritePermission()
@@ -786,6 +946,7 @@ connect(email.text.toString().trim(), password.text.toString())
             event("ui", "dev toggle mock-mode=$checked")
             DevMode.setMockMode(this, checked)
             applyToggle()
+            refreshStatus()
         }
         writeButton.setOnClickListener {
             if (mockToggle.isChecked) {
@@ -815,7 +976,7 @@ connect(email.text.toString().trim(), password.text.toString())
                                 ImportStats.Source.LIBRELINKUP, realPoints,
                             )
                             if (!PatientGate.isConfirmed(
-                                    this@MainActivity, store.session()?.patientId,
+                                    this@MainActivity, store.session()?.patientNameHash,
                                 )
                             ) {
                                 -2 // stats-only: unconfirmed patient
@@ -1023,6 +1184,9 @@ connect(email.text.toString().trim(), password.text.toString())
         fun effectiveGranted(granted: Boolean, revokePending: Boolean): Boolean =
             granted && !revokePending
 
+        /** Connect needs a password; empty password greys it (v0.4.6). */
+        fun connectEnabled(password: String): Boolean = password.isNotEmpty()
+
         fun permissionButtons(granted: Boolean, available: Boolean): PermissionButtons =
             PermissionButtons(
                 grantEnabled = available && !granted,
@@ -1035,6 +1199,7 @@ connect(email.text.toString().trim(), password.text.toString())
         private const val KEY_REVOKE_PENDING = "hc_revoke_pending" // v0.3.3 legacy, cleared on use
         private const val KEY_LAST_HC_GRANTED = "last_hc_granted"
         @Volatile private var revokePendingProcess = false
+        @Volatile private var namePromptShownProcess = false
         private const val DEV_MENU_TAPS = 7
         private const val DEV_LOG_SHOWN = 100 // display cap; copy is full
         private const val DEV_LOG_REFRESH_MS = 5_000L

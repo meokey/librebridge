@@ -73,7 +73,11 @@ class LibreLinkUpClient(private val store: CredentialStore) {
      * an accepted invite is picked up without a new password entry.
      */
     private fun graphFor(session: CredentialStore.Session): String {
-        if (session.patientId.isNotEmpty()) return graph(session)
+        // Refresh connections when waiting for an invite, and once
+        // for pre-v0.4.6 sessions that lack the patient name hash.
+        if (session.patientId.isNotEmpty() && session.patientNameHash.isNotEmpty()) {
+            return graph(session)
+        }
         val connections = request("GET", "$BASE/llu/connections", null, session)
         val info = parseConnectionInfo(connections)
         if (info.count == 0 || info.patientId == null) throw NoConnectionsException()
@@ -81,6 +85,7 @@ class LibreLinkUpClient(private val store: CredentialStore) {
             patientId = info.patientId,
             connectionCount = info.count,
             patientMaskedName = info.maskedName,
+            patientNameHash = info.nameHash,
         )
         store.saveSession(updated)
         return graph(updated)
@@ -103,6 +108,7 @@ class LibreLinkUpClient(private val store: CredentialStore) {
             patientId = info.patientId.orEmpty(),
             connectionCount = info.count,
             patientMaskedName = info.maskedName,
+            patientNameHash = info.nameHash,
         )
     }
 
@@ -207,6 +213,7 @@ class LibreLinkUpClient(private val store: CredentialStore) {
             val count: Int,
             val patientId: String?,
             val maskedName: String,
+            val nameHash: String = "",
         )
 
         fun parseConnectionInfo(json: String): ConnectionInfo {
@@ -215,6 +222,7 @@ class LibreLinkUpClient(private val store: CredentialStore) {
             var count = 0
             var firstPatientId: String? = null
             var maskedName = ""
+            var nameHash = ""
             for (i in 0 until data.length()) {
                 val entry = data.optJSONObject(i) ?: continue
                 val patientId = entry.optString("patientId")
@@ -228,9 +236,13 @@ class LibreLinkUpClient(private val store: CredentialStore) {
                         listOf(entry.optString("firstName"), entry.optString("lastName"))
                             .filter { it.isNotBlank() }.joinToString(" "),
                     )
+                    // Name hash only; the real name is discarded here.
+                    nameHash = Anonymize.nameHash(
+                        entry.optString("firstName"), entry.optString("lastName"),
+                    ).orEmpty()
                 }
             }
-            return ConnectionInfo(count, firstPatientId, maskedName)
+            return ConnectionInfo(count, firstPatientId, maskedName, nameHash)
         }
     }
 }
