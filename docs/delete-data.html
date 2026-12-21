@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LibreBridge by App Care — Delete Your Data</title>
+  <meta name="description" content="How to delete your LibreBridge (App Care) data: disconnect, clear app data, and remove Health Connect records." />
+  <style>
+    :root { --bg:#F4F8F7; --card:#FFFFFF; --primary:#0F766E; --primary-dark:#115E59; --text-primary:#14201E; --text-secondary:#5B6B68; --divider:#DCE8E5; --warn-bg:#FEF3C7; --warn-border:#D97706; --warn-text:#78350F; }
+    * { box-sizing:border-box; } html { scroll-behavior:smooth; }
+    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif; background-color:var(--bg); color:var(--text-primary); line-height:1.65; -webkit-font-smoothing:antialiased; }
+    .container { max-width:780px; margin:0 auto; padding:28px 18px 64px; }
+    header { background:var(--card); border:1px solid var(--divider); border-radius:14px; padding:24px 26px; margin-bottom:20px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:14px; }
+    .brand h1 { margin:0; font-size:1.6rem; color:var(--primary-dark); letter-spacing:-0.01em; }
+    .brand p { margin:4px 0 0; font-size:0.92rem; color:var(--text-secondary); }
+    nav.lang-nav { display:flex; gap:8px; }
+    nav.lang-nav a { text-decoration:none; font-size:0.9rem; font-weight:600; color:var(--primary-dark); background:var(--bg); border:1px solid var(--divider); padding:7px 14px; border-radius:999px; }
+    nav.lang-nav a:hover, nav.lang-nav a:focus { background:var(--primary); color:#FFFFFF; border-color:var(--primary); }
+    section.card { background:var(--card); border:1px solid var(--divider); border-radius:14px; padding:26px 28px; margin-bottom:24px; }
+    section.card h2.section-lang { margin:0 0 6px; font-size:1.4rem; color:var(--primary-dark); }
+    .meta { font-size:0.88rem; color:var(--text-secondary); margin-bottom:18px; padding-bottom:14px; border-bottom:1px solid var(--divider); }
+    .callout-warning { background:var(--warn-bg); border-left:4px solid var(--warn-border); color:var(--warn-text); padding:14px 16px; border-radius:8px; margin:18px 0 22px; font-size:0.95rem; }
+    .callout-warning strong { display:block; margin-bottom:4px; }
+    h3 { margin:24px 0 8px; font-size:1.08rem; color:var(--primary-dark); }
+    p { margin:0 0 12px; } ul { margin:0 0 14px; padding-left:22px; } li { margin-bottom:6px; }
+    code { font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace; font-size:0.88em; background:var(--bg); padding:2px 6px; border-radius:5px; border:1px solid var(--divider); color:var(--primary-dark); }
+    a { color:var(--primary); text-decoration:underline; text-underline-offset:2px; }
+    table { width:100%; border-collapse:collapse; margin:14px 0 18px; font-size:0.93rem; }
+    th,td { text-align:left; padding:10px 12px; border-bottom:1px solid var(--divider); vertical-align:top; }
+    th { background:var(--bg); color:var(--primary-dark); font-weight:600; }
+    footer { text-align:center; font-size:0.85rem; color:var(--text-secondary); margin-top:12px; }
+    @media (max-width:600px) { header,section.card { padding:20px 18px; } table { font-size:0.86rem; } th,td { padding:8px; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand"><h1>LibreBridge — Delete Your Data</h1><p>App Care &middot; Write-only glucose bridge to Android Health Connect</p></div>
+      <nav class="lang-nav" aria-label="Language navigation"><a href="#en">English</a><a href="#zh">中文</a></nav>
+    </header>
+    <section id="en" class="card" lang="en">
+      <h2 class="section-lang">Delete Your Data (English)</h2>
+      <div class="meta"><strong>App:</strong> LibreBridge (<code>io.github.meokey.librebridge</code>) &nbsp;|&nbsp; <strong>Developer:</strong> App Care &nbsp;|&nbsp; <strong>Contact:</strong> <a href="mailto:appcarecentral@gmail.com">appcarecentral@gmail.com</a></div>
+      <p>LibreBridge has <strong>no developer server and no user accounts</strong>: the developer never receives or stores your data, so there is no server copy to delete. All LibreBridge data lives on your phone (and, for glucose records, in Android Health Connect). You can delete it yourself at any time, immediately, with the steps below — no request to the developer is needed. If you need help, contact <a href="mailto:appcarecentral@gmail.com">appcarecentral@gmail.com</a>.</p>
+      <h3>Steps to delete your data</h3>
+      <ol>
+        <li><strong>Disconnect the LibreLinkUp follower account:</strong> open LibreBridge, go to the <strong>LibreLinkUp</strong> tab, and tap <strong>Disconnect</strong>. This immediately deletes your saved email address, session token, and connection metadata from the device and cancels scheduled background checks. (Your password was never stored.)</li>
+        <li><strong>Delete remaining local metadata:</strong> go to <em>Android Settings → Apps → LibreBridge → Storage → Clear data</em>, or simply <strong>uninstall LibreBridge</strong>. This removes the owner-name hash and masked label, coverage statistics, sync status, and anonymized event logs.</li>
+        <li><strong>Delete glucose records in Health Connect:</strong> records LibreBridge wrote belong to Android Health Connect, not to LibreBridge storage, so uninstalling the app does not remove them. Open <em>Android Settings → Health Connect → App permissions → LibreBridge</em> to revoke blood glucose access and delete the records LibreBridge wrote, or delete blood glucose records in the Health Connect app.</li>
+        <li><strong>Abbott account data:</strong> LibreBridge does not create accounts. Data in your LibreLinkUp / LibreView account is held by Abbott; to manage or delete it, contact Abbott or use Abbott's official services. The wearer can also revoke follower sharing in the official Libre app at any time.</li>
+      </ol>
+      <h3>Data types and retention</h3>
+      <table><thead><tr><th>Data</th><th>Where it is kept</th><th>Retention</th><th>How to delete</th></tr></thead><tbody>
+        <tr><td>Follower email, session token, connection metadata</td><td>On-device only, Keystore-encrypted</td><td>Until you disconnect or clear app data</td><td>Step 1 (Disconnect) or step 2</td></tr>
+        <tr><td>Owner-name hash + masked label, coverage statistics, sync status, anonymized logs</td><td>On-device private app storage</td><td>Until you clear app data or uninstall</td><td>Step 2 (Clear data / uninstall)</td></tr>
+        <tr><td>Blood glucose records written by LibreBridge</td><td>Android Health Connect on your device</td><td>Until you delete them in Health Connect</td><td>Step 3</td></tr>
+        <tr><td>LibreLinkUp / LibreView account data</td><td>Abbott's services</td><td>Per Abbott's policies</td><td>Step 4 (contact Abbott)</td></tr>
+        <tr><td>Developer server copy</td><td>None — no developer backend exists</td><td>Not applicable</td><td>Nothing to delete</td></tr>
+      </tbody></table>
+      <p>See also the <a href="privacy-policy.html">LibreBridge Privacy Policy</a>. Questions: <a href="mailto:appcarecentral@gmail.com">appcarecentral@gmail.com</a>.</p>
+    </section>
+    <section id="zh" class="card" lang="zh-Hans">
+      <h2 class="section-lang">删除您的数据（中文）</h2>
+      <div class="meta"><strong>应用：</strong>LibreBridge（<code>io.github.meokey.librebridge</code>） &nbsp;|&nbsp; <strong>开发者：</strong>App Care &nbsp;|&nbsp; <strong>联系邮箱：</strong><a href="mailto:appcarecentral@gmail.com">appcarecentral@gmail.com</a></div>
+      <p>LibreBridge <strong>没有开发者服务器，也没有自建账号</strong>：开发者从不接收或保存您的数据，因此不存在可删除的服务器副本。全部数据都在您的手机上（血糖记录在 Android Health Connect 中）。您可以随时按以下步骤自行立即删除，无需向开发者提出请求。如需帮助，请联系 <a href="mailto:appcarecentral@gmail.com">appcarecentral@gmail.com</a>。</p>
+      <h3>删除步骤</h3>
+      <ol>
+        <li><strong>断开 LibreLinkUp 关注者账号：</strong>打开 LibreBridge，进入 <strong>LibreLinkUp</strong> 页签，点击<strong>断开连接（Disconnect）</strong>。本地保存的邮箱、会话令牌和连接元数据会被立即删除，定时后台检查同时取消。（密码从未被保存。）</li>
+        <li><strong>删除其余本地元数据：</strong>前往<em>系统设置 → 应用 → LibreBridge → 存储 → 清除数据</em>，或直接<strong>卸载 LibreBridge</strong>。机主姓名哈希与脱敏标签、覆盖统计、同步状态和匿名事件日志将被移除。</li>
+        <li><strong>删除 Health Connect 中的血糖记录：</strong>LibreBridge 写入的记录属于 Android Health Connect，不在应用自身存储中，卸载应用不会删除它们。前往<em>系统设置 → Health Connect → 应用权限 → LibreBridge</em>，撤销血糖权限并删除 LibreBridge 写入的记录，或在 Health Connect 应用内删除血糖记录。</li>
+        <li><strong>雅培账号数据：</strong>LibreBridge 不提供自建账号。LibreLinkUp / LibreView 账号数据由雅培持有；管理或删除请联系雅培或通过雅培官方服务操作。佩戴者也可随时在官方 Libre 应用中撤销关注者共享。</li>
+      </ol>
+      <h3>数据类型与保留期</h3>
+      <table><thead><tr><th>数据</th><th>存放位置</th><th>保留期</th><th>删除方式</th></tr></thead><tbody>
+        <tr><td>关注者邮箱、会话令牌、连接元数据</td><td>仅本机，Keystore 加密</td><td>直至断开连接或清除应用数据</td><td>步骤 1（Disconnect）或步骤 2</td></tr>
+        <tr><td>机主姓名哈希与脱敏标签、覆盖统计、同步状态、匿名日志</td><td>本机私有应用存储</td><td>直至清除应用数据或卸载</td><td>步骤 2（清除数据 / 卸载）</td></tr>
+        <tr><td>LibreBridge 写入的血糖记录</td><td>本机 Android Health Connect</td><td>直至在 Health Connect 中删除</td><td>步骤 3</td></tr>
+        <tr><td>LibreLinkUp / LibreView 账号数据</td><td>雅培服务</td><td>按雅培政策</td><td>步骤 4（联系雅培）</td></tr>
+        <tr><td>开发者服务器副本</td><td>无——不存在开发者后端</td><td>不适用</td><td>无可删除</td></tr>
+      </tbody></table>
+      <p>另见 <a href="privacy-policy.html">LibreBridge 隐私政策</a>。疑问请联系：<a href="mailto:appcarecentral@gmail.com">appcarecentral@gmail.com</a>。</p>
+    </section>
+    <footer>LibreBridge &middot; App Care &middot; MIT License &middot; Delete Your Data</footer>
+  </div>
+</body>
+</html>
