@@ -37,6 +37,33 @@ class PollWorker(context: Context, params: WorkerParameters) :
             val payload = LibreLinkUpClient(store).fetchGraph()
             val now = Instant.now()
             val points = GlucosePipeline.parseAndMap(payload, GlucosePipeline.Origin.LIBRE, now)
+            // Patient-identity gate (v0.4.5, decline semantics
+            // revised Bill 2026-12-21): an unconfirmed connection
+            // may be pulled for statistics only — coverage metadata
+            // (count/range/last pull) is updated, values are then
+            // discarded, nothing is written to Health Connect or
+            // stored. Declining never disconnects or drops the token.
+            val mockHeld = DevMode.realWritesHeld(applicationContext)
+            if (mockHeld || !PatientGate.isConfirmed(
+                    applicationContext, store.session()?.patientId,
+                )
+            ) {
+                ImportStats.record(
+                    applicationContext, ImportStats.Source.LIBRELINKUP, points,
+                )
+                EventLog.record(
+                    applicationContext, "round",
+                    "${if (mockHeld) "mock-mode" else "patient-unconfirmed"} stats-only points=${points.size} written=0 " +
+                        "conn=${store.session()?.connectionCount ?: -1} " +
+                        "endpoint=api-ca attempt=$runAttemptCount ms=${elapsed()}",
+                )
+                PollStatus.record(
+                    applicationContext, ok = false, count = points.size,
+                    error = if (mockHeld) "mock-mode" else "patient-unconfirmed",
+                    connections = store.session()?.connectionCount ?: -1,
+                )
+                return Result.success() // stats-only until confirmed / mock off
+            }
             if (!writer.isAvailable || !writer.hasWritePermission()) {
                 EventLog.record(
                     applicationContext, "round",
@@ -51,6 +78,9 @@ class PollWorker(context: Context, params: WorkerParameters) :
                 return Result.success() // user action needed; retrying will not help
             }
             val written = writer.write(points)
+            ImportStats.record(
+                applicationContext, ImportStats.Source.LIBRELINKUP, points,
+            )
             EventLog.record(
                 applicationContext, "round",
                 "ok points=${points.size} written=$written " +
@@ -89,7 +119,7 @@ class PollWorker(context: Context, params: WorkerParameters) :
         } catch (e: LibreLinkUpClient.AuthException) {
             EventLog.record(
                 applicationContext, "round",
-                "auth-failed ${e.javaClass.simpleName} endpoint=api-ca " +
+                "auth-failed ${e.code} endpoint=api-ca " +
                     "attempt=$runAttemptCount ms=${elapsed()}",
             )
             PollStatus.record(applicationContext, ok = false, count = 0, error = "auth")

@@ -6,18 +6,28 @@ import java.security.MessageDigest
  * Anonymisation for anything that can leave the phone as text: the
  * developer-menu log export (copy/paste for bug reports) and logcat.
  *
- * Rules (v0.4.4): names keep only the first letter of each part
- * ("Bill Chen" -> "B*** C***"), emails keep the first letter of the
+ * Rules (v0.4.4, mask shape v0.4.5): names keep the first and
+ * last letter of each part ("Bill Chen" -> "B***L C***N"), so two
+ * family members sharing an initial stay distinguishable in logs
+ * and in the patient-identity confirmation; emails keep the first
+ * letter of the
  * local part and domain, patient ids become a short hash tag, and
  * glucose values never enter a log at all (counts only). The main UI
  * on the owner's own phone may show real values; exported text may not.
  */
 object Anonymize {
 
-    /** "Bill Chen" -> "B*** C***"; blank -> "". */
+    /**
+     * "Bill Chen" -> "B***L C***N"; blank -> "". Parts of length
+     * <= 2 keep only the first letter ("Bo" -> "B***", "B" ->
+     * "B***"): first+last would reveal the whole part.
+     */
     fun maskName(name: String): String =
-        name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
-            .joinToString(" ") { part -> "${part.first()}***" }
+        name.trim().split(Regex("""\s+""")).filter { it.isNotEmpty() }
+            .joinToString(" ") { part ->
+                if (part.length <= 2) "${part.first()}***"
+                else "${part.first()}***${part.last().uppercaseChar()}"
+            }
 
     /** "bill@example.com" -> "b***@e***.com"; malformed -> "***". */
     fun maskEmail(email: String): String {
@@ -50,7 +60,9 @@ object Anonymize {
         """[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}""",
     )
     // Long opaque tokens (session tokens, hashes, base64 blobs).
-    private val LONG_TOKEN = Regex("""[A-Za-z0-9_+/=-]{24,}""")
+    // A digit is required: plain hyphenated words (the env-header
+    // field "background-data-restricted", v0.4.4 bug) are not tokens.
+    private val LONG_TOKEN = Regex("""(?=[A-Za-z0-9_+/=-]*\d)[A-Za-z0-9_+/=-]{24,}""")
 
     /**
      * Scrubs free text (exception messages, status lines) before it is

@@ -40,19 +40,13 @@ class GlucoseUnitsTest {
         // values (written via millimolesPerLiter), not mg/dL
         // conversions that display as 49.935 in Health Connect.
         val now = Instant.parse("2026-12-19T22:00:00Z")
-        val ca = GlucosePipeline.parseAndMap(
-            MockData.buildPayload(now, ZoneId.of("America/Toronto"), Locale.CANADA),
-            GlucosePipeline.Origin.MOCK, now,
-        )
-        assertEquals(12, ca.size)
+        val ca = MockData.points(now, ZoneId.of("America/Toronto"), Locale.CANADA)
+        assertEquals(4, ca.size)
         assertTrue(ca.all { it.nativeUnit == GlucosePipeline.NativeUnit.MMOL_PER_L })
         assertEquals(
             setOf(49.9, 44.4, 39.9), ca.map { it.nativeValue }.toSet(),
         )
-        val us = GlucosePipeline.parseAndMap(
-            MockData.buildPayload(now, ZoneId.of("America/New_York"), Locale.US),
-            GlucosePipeline.Origin.MOCK, now,
-        )
+        val us = MockData.points(now, ZoneId.of("America/New_York"), Locale.US)
         assertTrue(us.all { it.nativeUnit == GlucosePipeline.NativeUnit.MG_PER_DL })
         assertEquals(
             setOf(888.0, 777.0, 666.0), us.map { it.nativeValue }.toSet(),

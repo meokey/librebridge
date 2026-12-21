@@ -34,6 +34,15 @@
         android:fontFamily="monospace"
         android:textSize="14sp" />
 
+
+    <Switch
+        android:id="@+id/dev_mock_toggle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:minHeight="52dp"
+        android:text="@string/dev_mock_toggle"
+        android:textSize="16sp" />
     <Button
         android:id="@+id/btn_import_mock"
         android:layout_width="match_parent"

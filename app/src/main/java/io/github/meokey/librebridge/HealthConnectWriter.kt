@@ -83,18 +83,32 @@ class HealthConnectWriter(context: Context) {
             specimenSource = BloodGlucoseRecord.SPECIMEN_SOURCE_INTERSTITIAL_FLUID,
             mealType = MealType.MEAL_TYPE_UNKNOWN,
             relationToMeal = BloodGlucoseRecord.RELATION_TO_MEAL_UNKNOWN,
-            metadata = Metadata.autoRecorded(
-                // Honest attribution comes from the pipeline origin: real
-                // data is Abbott / FreeStyle Libre 3, mock data is
-                // labelled mock, never attributed to a real sensor.
-                device = Device(
-                    type = Device.TYPE_UNKNOWN,
-                    manufacturer = deviceManufacturer,
-                    model = deviceModel,
-                ),
-                clientRecordId = clientRecordId,
-                clientRecordVersion = 0,
-            ),
+            // Honest attribution comes from the pipeline origin: real
+            // data (LibreLinkUp or LibreView CSV) is Abbott /
+            // FreeStyle Libre 3, mock data is labelled mock, never
+            // attributed to a real sensor. No UDI/serial number is
+            // ever written (the CSV serial is an unstable
+            // placeholder; the follower graph carries none).
+            metadata = when (recordingMethod) {
+                GlucosePipeline.RecordingMethod.AUTO -> Metadata.autoRecorded(
+                    device = Device(
+                        type = Device.TYPE_UNKNOWN,
+                        manufacturer = deviceManufacturer,
+                        model = deviceModel,
+                    ),
+                    clientRecordId = clientRecordId,
+                    clientRecordVersion = 0,
+                )
+                GlucosePipeline.RecordingMethod.MANUAL -> Metadata.manualEntry(
+                    clientRecordId = clientRecordId,
+                    clientRecordVersion = 0,
+                    device = Device(
+                        type = Device.TYPE_UNKNOWN,
+                        manufacturer = deviceManufacturer,
+                        model = deviceModel,
+                    ),
+                )
+            },
         )
 
     companion object {

@@ -70,8 +70,8 @@
     <string name="flow_health">Health Connect</string>
 
     <string name="dev_title">开发者菜单</string>
-    <string name="dev_body">供无 LibreLinkUp 账号时审核/测试。这里模拟一次定时采集：下面这些 mock 读数（与真实数据同结构，按你的计量单位一眼假——49.9/44.4/39.9 mmol/L 或 888/777/666 mg/dL）会经与真实数据相同的管线写入 Health Connect。时间自动设为最近约 3 小时内（12 条、间隔 15 分钟、最新一条约 15 分钟前），在 Health Connect 里按「今天」找即可。Mock 记录带独立 ID 前缀，删除绝不碰真实记录。</string>
-    <string name="dev_mock_list_title">待写入的 mock 读数（12 条中的最近 %1$d 条）：</string>
+    <string name="dev_body">供审核/测试。开关决定写入按钮写什么：mock 数据，或一次真实 LibreLinkUp 采集。Mock 是 LibreView 形状的数据包（Device / Device Timestamp / Record Type / Historic Glucose 字段，按你的计量单位一眼假——49.9/44.4/39.9 mmol/L 或 888/777/666 mg/dL），经与真实 CSV 导入相同的字段映射写入 Health Connect：4 条、间隔 15 分钟、最新一条约 15 分钟前，在 Health Connect 里按「今天」找。Mock 记录的 clientRecordId 是「mock:…」、device 是 LibreBridge/mock；真实记录是「libre3:…」、Abbott / FreeStyle Libre 3——按 mock 前缀删除绝不碰真实记录。</string>
+    <string name="dev_mock_list_title">待写入的 mock 读数（%1$d 条）：</string>
     <string name="btn_import_mock">写入 mock 读数</string>
     <string name="btn_delete_mock">删除 mock 读数</string>
     <string name="dev_imported">已写入 %1$d 条 mock 记录。本 app 读不回 Health Connect，请手动检查：设置 → Health Connect → 血糖 → LibreBridge。</string>
@@ -86,6 +86,43 @@
     <string name="dev_log_cleared">Log 已清空。</string>
     <string name="btn_copy_log">一键复制全部 log（已匿名）</string>
     <string name="dev_log_copied">Log 已复制——已匿名（无姓名、ID、凭据、血糖值），可直接粘贴回报。</string>
+
+
+    <string name="section_csv">导入 LibreView CSV</string>
+    <string name="csv_help">回填历史或修复断档：从 LibreView 导出 CSV，在这里导入。读数复制进 Health Connect，文件本身不保留。已通过 LibreLinkUp 采集的记录会被识别，不会重复。</string>
+    <string name="btn_import_csv">选择 LibreView CSV 文件</string>
+    <string name="csv_stats_none">尚未导入 CSV。</string>
+    <string name="csv_stats">已导入覆盖：%1$s 至 %2$s，共 %3$d 条记录。上次导入 %4$s。</string>
+    <string name="section_llu_stats">LibreLinkUp 采集</string>
+    <string name="llu_stats_none">尚未通过 LibreLinkUp 采集到读数。</string>
+    <string name="llu_stats">已采集覆盖：%1$s 至 %2$s，共 %3$d 条记录。上次采集 %4$s。</string>
+    <string name="stats_note">本机只保留这份覆盖摘要（日期与条数），绝不保留读数本身。</string>
+    <string name="csv_preview_title">导入这个文件？</string>
+    <string name="csv_preview">可导入 %1$d 条读数（%2$s 至 %3$s）。%4$d 行无血糖值、%5$d 行无效，将跳过。</string>
+    <string name="csv_preview_none">这个文件里没有可导入的读数（共 %1$d 行，%2$d 行无血糖值，%3$d 行无效）。确认是 LibreView 血糖 CSV 导出吗？</string>
+    <string name="btn_csv_confirm">导入</string>
+    <string name="btn_csv_cancel">取消</string>
+    <string name="csv_imported">已导入 %1$d 条记录到 Health Connect。</string>
+    <string name="csv_failed">CSV 导入失败：%1$s</string>
+    <string name="csv_no_permission">请先在上方授予 Health Connect 写入权限，再重新导入。</string>
+    <string name="dev_mock_toggle">写入 mock 数据（关 = 一次真实 LibreLinkUp 采集）</string>
+    <string name="btn_write_real">立即采集真实读数</string>
+    <string name="dev_real_written">已采集并写入 %1$d 条真实记录。</string>
+    <string name="dev_real_no_follower">已登录，但 0 个共享连接——暂无可采集数据。</string>
+
+
+    <string name="patient_gate_title">这是谁的读数？</string>
+    <string name="patient_gate_body">Health Connect 无法核对读数属于谁——LibreBridge 写进去的都会成为本机主人的健康数据。当前共享连接是 %1$s（%2$s）。写入前请确认这是本机主人本人的数据。如果是家人的，不要确认：请改到他/她自己的手机上连接。选「暂不」则不写 Health Connect：读数仍可拉取作统计（条数与时间范围），统计完即丢弃、数值绝不存储。保持登录，随时可重新确认。</string>
+    <string name="btn_patient_confirm">是本机主人的数据</string>
+    <string name="btn_patient_decline">暂不</string>
+    <string name="patient_paused">未确认，未写入 Health Connect（仅作统计，数值已丢弃）。共享连接 %1$s（%2$s）等你确认。</string>
+    <string name="btn_patient_review">重新确认这是谁的数据</string>
+    <string name="poll_status_patient">上次检查 %1$s——未确认，仅作统计，未写入。等你确认这是谁的读数。</string>
+    <string name="csv_generated_by">这个文件由 %1$s 生成。导入会把这些读数写进本机主人的 Health Connect——只有确认是本机主人本人的读数才继续。</string>
+
+    <string name="mock_mode_paused">Mock 模式开启：%1$d 条真实读数仅作统计，未写入 Health Connect。在开发者菜单关掉 mock 才真正采集。</string>
+    <string name="poll_status_mock">上次检查 %1$s——mock 模式：%2$d 条真实读数仅作统计，未写入。</string>
+    <string name="csv_cancelled_stats">已取消导入——什么都没写。若导入：%1$d 条读数（%2$s 至 %3$s），%4$d 行无值、%5$d 行无效将跳过。</string>
 
     <string name="privacy_title">隐私政策</string>
     <string name="privacy_body">LibreBridge 只把血糖记录写进这台设备的 Health Connect，从不读取健康数据。无开发者服务器、无分析、无广告：读数从雅培云端（经佩戴者邀请的 LibreLinkUp 关注者账号）到这台手机再到 Health Connect，不去别处。LibreBridge 只处理和搬运读数、绝不存储——血糖数据只经内存、从不落盘；本机只保留加密的登录令牌和少量状态/log 元数据，log 一律匿名（无姓名、ID、凭据、血糖值）。按 HIPAA 隐私原则设计（最小必要、不存储）——是设计承诺，不是 HIPAA 认证。关注者登录信息用本机 keystore 的密钥加密，永不离开手机。记录可在 Health Connect 设置里删除、权限可随时撤销。完整通路见 app 内「如何工作与你的数据」。</string>
