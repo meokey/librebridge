@@ -51,7 +51,7 @@ class PollWorker(context: Context, params: WorkerParameters) :
                     EventLog.record(
                         applicationContext, "round",
                         "paused patient=${patient.maskedName}#${patient.nameHash.take(8)} " +
-                            skipped conn=$totalConnections " +
+                            "skipped conn=$totalConnections " +
                             "endpoint=api-ca attempt=$runAttemptCount",
                     )
                 }
@@ -83,7 +83,7 @@ class PollWorker(context: Context, params: WorkerParameters) :
                             applicationContext, "round",
                             "${if (mockHeld) "mock-mode" else "patient-unconfirmed"} " +
                                 "stats-only patient=${graph.patient.maskedName}#$tag " +
-                                points=${points.size} written=0 conn=$totalConnections " +
+                                "points=${points.size} written=0 conn=$totalConnections " +
                                 "endpoint=api-ca attempt=$runAttemptCount ms=${elapsed()}",
                         )
                     }
@@ -103,7 +103,7 @@ class PollWorker(context: Context, params: WorkerParameters) :
                         EventLog.record(
                             applicationContext, "round",
                             "ok patient=${graph.patient.maskedName}#$tag " +
-                                points=${points.size} written=$written conn=$totalConnections " +
+                                "points=${points.size} written=$written conn=$totalConnections " +
                                 "endpoint=api-ca attempt=$runAttemptCount ms=${elapsed()} " +
                                 "uptimeMin=${SystemClock.elapsedRealtime() / 60_000}",
                         )
