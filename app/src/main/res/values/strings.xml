@@ -27,12 +27,18 @@
     <string name="frequency_30">30 min</string>
     <string name="frequency_60">60 min</string>
     <string name="connect_status_none">Not connected yet.</string>
-    <string name="connect_status_saved">Sign-in saved on this phone. Collection runs every %1$d minutes.</string>
+    <string name="connect_status_unverified">Sign-in saved, but not verified yet — tap Connect.</string>
+    <string name="connect_status_saved">Connected ✓ — %1$d shared connection(s). Collection runs every %2$d minutes.</string>
+    <string name="connect_status_saved_unknown">Sign-in saved on this phone. Collection runs every %1$d minutes.</string>
     <string name="connect_working">Connecting…</string>
-    <string name="connect_ok">Connected. First readings copied: %1$d records.</string>
+    <string name="connect_ok">Connected ✓ — %2$d shared connection(s). First readings copied: %1$d records.</string>
+    <string name="connect_ok_no_hc">Connected ✓ — %2$d shared connection(s), %1$d readings fetched. Grant the Health Connect write permission below so they can be copied.</string>
+    <string name="connect_no_follower">Signed in ✓ — but nobody is sharing readings with this account yet (0 connections). Once the wearer invites this email and the invite is accepted, collection starts by itself; LibreBridge re-checks every %1$d minutes.</string>
     <string name="connect_failed">Couldn\'t connect (%1$s). Check the email and password, and that the follower invite was accepted.</string>
     <string name="poll_status_ok">Last checked %1$s — %2$d records written.</string>
     <string name="poll_status_auth">Login token expired — please connect again above (autofill).</string>
+    <string name="poll_status_no_follower">Last checked %1$s — signed in, still 0 shared connections, waiting for the invite.</string>
+    <string name="poll_status_no_hc">Last checked %1$s — %2$d readings fetched, but Health Connect write permission is missing, so nothing was copied.</string>
     <string name="poll_status_error">Last check %1$s didn\'t finish (%2$s). It will try again.</string>
 
     <!-- Section 2: Health Connect -->
@@ -80,6 +86,8 @@
     <string name="dev_restart_hint">Health Connect refused although permission shows granted — fully close and reopen LibreBridge, then retry.</string>
     <string name="dev_failed">Failed: %1$s</string>
     <string name="btn_open_health_connect">Open Health Connect to check</string>
+    <string name="dev_log_title">Recent collection rounds (newest first; counts and error codes only):</string>
+    <string name="dev_log_empty">No collection rounds recorded yet.</string>
 
     <string name="privacy_title">Privacy policy</string>
     <string name="privacy_body">LibreBridge writes blood glucose records to Health Connect on this device only. It never reads health data. No developer server, analytics, or ads: readings move from Abbott\'s cloud (via a LibreLinkUp follower account the wearer invited) to this phone to Health Connect, and nowhere else. The follower sign-in is encrypted with a key in this phone\'s keystore and never leaves the phone. Records can be deleted and access revoked in Health Connect settings. See \"How it works &amp; your data\" in the app for the full pathway.</string>

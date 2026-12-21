@@ -22,14 +22,23 @@ class LibreLinkUpClient(private val store: CredentialStore) {
     class ApiException(val httpCode: Int, message: String) : Exception(message)
 
     /**
+     * Sign-in succeeded but nobody shares readings with this follower
+     * account yet (0 connections). Distinct from an auth failure: the
+     * session is already cached, so later polls re-check connections
+     * with the token and pick the invite up once accepted.
+     */
+    class NoConnectionsException : Exception("signed in, 0 shared connections")
+
+    /**
      * Returns the raw graph payload JSON for the (single) shared patient.
      * Logs in only when there is no cached session or it was rejected.
+     * Throws NoConnectionsException when signed in with 0 connections.
      */
     fun fetchGraph(transientEmail: String? = null, transientPassword: String? = null): String {
         val cached = store.session()
         if (cached != null) {
             try {
-                return graph(cached)
+                return graphFor(cached)
             } catch (e: ApiException) {
                 if (e.httpCode != 401 && e.httpCode != 403) throw e
                 store.clearSession() // stale token: fall through to one login
@@ -46,7 +55,23 @@ class LibreLinkUpClient(private val store: CredentialStore) {
         }
         val session = login(email, password)
         store.saveSession(session)
+        if (session.connectionCount == 0) throw NoConnectionsException()
         return graph(session)
+    }
+
+    /**
+     * Graph for a cached session. A waiting session (no patient yet)
+     * re-checks the connections list with the cached token first, so
+     * an accepted invite is picked up without a new password entry.
+     */
+    private fun graphFor(session: CredentialStore.Session): String {
+        if (session.patientId.isNotEmpty()) return graph(session)
+        val connections = request("GET", "$BASE/llu/connections", null, session)
+        val (count, patientId) = parseConnections(connections)
+        if (count == 0 || patientId == null) throw NoConnectionsException()
+        val updated = session.copy(patientId = patientId, connectionCount = count)
+        store.saveSession(updated)
+        return graph(updated)
     }
 
     private fun login(email: String, password: String): CredentialStore.Session {
@@ -58,9 +83,8 @@ class LibreLinkUpClient(private val store: CredentialStore) {
         val parsed = parseLogin(response)
             ?: throw AuthException("login response not recognised (terms action may be required in the official app)")
         val connections = request("GET", "$BASE/llu/connections", null, parsed)
-        val patientId = parsePatientId(connections)
-            ?: throw AuthException("no shared patient on this follower account")
-        return parsed.copy(patientId = patientId)
+        val (count, patientId) = parseConnections(connections)
+        return parsed.copy(patientId = patientId.orEmpty(), connectionCount = count)
     }
 
     private fun graph(session: CredentialStore.Session): String =
@@ -129,11 +153,26 @@ class LibreLinkUpClient(private val store: CredentialStore) {
         }
 
         /** First connection's patientId, or null when none is shared. */
-        fun parsePatientId(json: String): String? {
+        fun parsePatientId(json: String): String? = parseConnections(json).second
+
+        /**
+         * (connection count, first patientId) from a connections
+         * response. Count is what the UI reports as "shared
+         * connections"; 0 with a null patientId is the signed-in
+         * waiting state, not an error.
+         */
+        fun parseConnections(json: String): Pair<Int, String?> {
             val data = runCatching { JSONObject(json).optJSONArray("data") }.getOrNull()
-                ?: return null
-            if (data.length() == 0) return null
-            return data.optJSONObject(0)?.optString("patientId")?.takeIf { it.isNotEmpty() }
+                ?: return 0 to null
+            var count = 0
+            var firstPatientId: String? = null
+            for (i in 0 until data.length()) {
+                val patientId = data.optJSONObject(i)?.optString("patientId")
+                    ?.takeIf { it.isNotEmpty() } ?: continue
+                count++
+                if (firstPatientId == null) firstPatientId = patientId
+            }
+            return count to firstPatientId
         }
     }
 }

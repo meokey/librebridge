@@ -43,6 +43,38 @@ class LibreLinkUpClientTest {
     }
 
     @Test
+    fun `connections response yields count and first patient id`() {
+        val two = """{"status":0,"data":[{"patientId":"patient-1"},{"patientId":"patient-2"}]}"""
+        assertEquals(2 to "patient-1", LibreLinkUpClient.parseConnections(two))
+        // Signed in with nobody sharing: 0 connections is a waiting
+        // state the UI must distinguish from a login failure.
+        assertEquals(
+            0 to null,
+            LibreLinkUpClient.parseConnections("""{"status":0,"data":[]}"""),
+        )
+        assertEquals(0 to null, LibreLinkUpClient.parseConnections("{}"))
+        assertEquals(0 to null, LibreLinkUpClient.parseConnections("not json"))
+        // Entries without a patientId do not count as connections.
+        assertEquals(
+            1 to "patient-1",
+            LibreLinkUpClient.parseConnections(
+                """{"status":0,"data":[{"patientId":""},{"patientId":"patient-1"}]}""",
+            ),
+        )
+    }
+
+    @Test
+    fun `poll history round-trips counts and error codes only`() {
+        val entries = listOf(
+            PollStatus.Status(1_700_000_100, ok = false, count = 0, error = "no-follower", connections = 0),
+            PollStatus.Status(1_700_000_000, ok = true, count = 48, error = null, connections = 1),
+        )
+        assertEquals(entries, PollStatus.decodeHistory(PollStatus.encodeHistory(entries)))
+        assertEquals(emptyList<PollStatus.Status>(), PollStatus.decodeHistory(null))
+        assertEquals(emptyList<PollStatus.Status>(), PollStatus.decodeHistory("garbage"))
+    }
+
+    @Test
     fun `frequencies are the three user choices with 15 minute floor`() {
         assertEquals(listOf(15, 30, 60), PollWorker.FREQUENCIES_MINUTES)
     }

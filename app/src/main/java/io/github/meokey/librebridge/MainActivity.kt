@@ -161,6 +161,8 @@ connect(email.text.toString().trim(), password.text.toString())
         }
         findViewById<Button>(R.id.btn_disconnect).setOnClickListener {
             store.clearCredentials()
+            PollStatus.clear(this)
+            findViewById<TextView>(R.id.poll_status)?.text = ""
             PollWorker.cancel(this)
             password.text.clear()
             refreshStatus()
@@ -244,33 +246,66 @@ connect(email.text.toString().trim(), password.text.toString())
         }
         status.text = getString(R.string.connect_working)
         lifecycleScope.launch {
+            // Credentials are saved only after sign-in is verified
+            // (including the 0-connections waiting state), so the
+            // status line never claims a connection that failed.
+            // The password itself is never saved.
             val result = runCatching {
-                store.saveCredentials(email, null) // password is never saved
                 store.clearSession()
                 withContext(Dispatchers.IO) {
                     val payload = LibreLinkUpClient(store).fetchGraph(email, password)
                     val points = GlucosePipeline.parseAndMap(
                         payload, GlucosePipeline.Origin.LIBRE, Instant.now(),
                     )
+                    val connections = store.session()?.connectionCount ?: -1
                     if (effectiveWritePermission()) {
-                        writer.write(points)
+                        Triple(writer.write(points), connections, true)
                     } else {
-                        points.size
+                        Triple(points.size, connections, false)
                     }
                 }
             }
-            result.onSuccess { count ->
+            result.onSuccess { (count, connections, written) ->
+                store.saveCredentials(email, null)
                 PollWorker.schedule(this@MainActivity, PollStatus.frequency(this@MainActivity))
-                PollStatus.record(this@MainActivity, ok = true, count = count, error = null)
-                status.text = getString(R.string.connect_ok, count)
+                PollStatus.record(
+                    this@MainActivity, ok = written, count = count,
+                    error = if (written) null else "health-connect",
+                    connections = connections,
+                )
+                status.text = if (written) {
+                    getString(R.string.connect_ok, count, connections)
+                } else {
+                    getString(R.string.connect_ok_no_hc, count, connections)
+                }
             }.onFailure { e ->
-                // Keep the sign-in saved so the user can fix one field;
-                // error text carries no credentials or response bodies.
-                val code = (e as? LibreLinkUpClient.ApiException)?.let { "HTTP ${it.httpCode}" }
-                    ?: e.javaClass.simpleName
-                status.text = getString(R.string.connect_failed, code)
+                if (e is LibreLinkUpClient.NoConnectionsException) {
+                    // Login verified, nobody sharing yet: a waiting
+                    // state, not a failure. Scheduled polls re-check
+                    // connections with the cached token.
+                    store.saveCredentials(email, null)
+                    PollWorker.schedule(
+                        this@MainActivity, PollStatus.frequency(this@MainActivity),
+                    )
+                    PollStatus.record(
+                        this@MainActivity, ok = false, count = 0,
+                        error = "no-follower", connections = 0,
+                    )
+                    status.text = getString(
+                        R.string.connect_no_follower,
+                        PollStatus.frequency(this@MainActivity),
+                    )
+                } else {
+                    // Error text carries no credentials or response bodies.
+                    val code = (e as? LibreLinkUpClient.ApiException)
+                        ?.let { "HTTP ${it.httpCode}" } ?: e.javaClass.simpleName
+                    PollStatus.record(
+                        this@MainActivity, ok = false, count = 0, error = code,
+                    )
+                    status.text = getString(R.string.connect_failed, code)
+                }
             }
-            refreshStatus()
+            refreshStatus(keepConnectText = true)
         }
     }
 
@@ -287,7 +322,7 @@ connect(email.text.toString().trim(), password.text.toString())
         }
     }
 
-    private fun refreshStatus() {
+    private fun refreshStatus(keepConnectText: Boolean = false) {
         val status = findViewById<TextView>(R.id.status) ?: return
         val grant = findViewById<Button>(R.id.btn_grant)
         val revoke = findViewById<Button>(R.id.btn_revoke)
@@ -297,23 +332,40 @@ connect(email.text.toString().trim(), password.text.toString())
 
         val connected = store.credentials() != null
         disconnect?.visibility = if (connected) View.VISIBLE else View.GONE
-        if (connectStatus != null && connectStatus.text.isNullOrEmpty()) {
-            connectStatus.text = if (connected) {
-                getString(R.string.connect_status_saved, PollStatus.frequency(this))
-            } else {
-                getString(R.string.connect_status_none)
+        if (connectStatus != null && !keepConnectText) {
+            // Four distinguishable states: not connected / signed in
+            // waiting for an invite (0 connections) / connected to N
+            // shared connection(s) / saved sign-in not yet verified.
+            val session = store.session()
+            connectStatus.text = when {
+                !connected -> getString(R.string.connect_status_none)
+                session == null -> getString(R.string.connect_status_unverified)
+                session.connectionCount == 0 -> getString(
+                    R.string.connect_no_follower, PollStatus.frequency(this),
+                )
+                session.connectionCount > 0 -> getString(
+                    R.string.connect_status_saved,
+                    session.connectionCount, PollStatus.frequency(this),
+                )
+                else -> getString(
+                    R.string.connect_status_saved_unknown, PollStatus.frequency(this),
+                )
             }
         }
         PollStatus.read(this)?.let { last ->
             val time = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT)
                 .withLocale(Locale.getDefault())
                 .format(Instant.ofEpochSecond(last.epochSecond).atZone(ZoneId.systemDefault()))
-            pollStatus?.text = if (!last.ok && last.error == "auth") {
-                getString(R.string.poll_status_auth)
-            } else if (last.ok) {
-                getString(R.string.poll_status_ok, time, last.count)
-            } else {
-                getString(R.string.poll_status_error, time, last.error ?: "?")
+            pollStatus?.text = when {
+                last.ok -> getString(R.string.poll_status_ok, time, last.count)
+                last.error == "auth" -> getString(R.string.poll_status_auth)
+                last.error == "no-follower" -> getString(
+                    R.string.poll_status_no_follower, time,
+                )
+                last.error == "health-connect" -> getString(
+                    R.string.poll_status_no_hc, time, last.count,
+                )
+                else -> getString(R.string.poll_status_error, time, last.error ?: "?")
             }
         }
 
@@ -415,6 +467,30 @@ connect(email.text.toString().trim(), password.text.toString())
                 report(getString(R.string.dev_deleted_legacy), verifyInHealthConnect = true)
             }
         }
+        // Recent collection rounds (local only; counts and error
+        // codes, never credentials, tokens, or glucose values) so a
+        // no-data account can still prove sign-in + connection state.
+        val logFormat = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT)
+            .withLocale(Locale.getDefault())
+        val history = PollStatus.history(this)
+        view.findViewById<TextView>(R.id.dev_log).text =
+            getString(R.string.dev_log_title) + "\n" + if (history.isEmpty()) {
+                getString(R.string.dev_log_empty)
+            } else {
+                history.joinToString("\n") { entry ->
+                    val time = logFormat.format(
+                        Instant.ofEpochSecond(entry.epochSecond)
+                            .atZone(ZoneId.systemDefault()),
+                    )
+                    val outcome = if (entry.ok) "ok" else (entry.error ?: "error")
+                    val connections = if (entry.connections >= 0) {
+                        " conn=${entry.connections}"
+                    } else {
+                        ""
+                    }
+                    "$time  $outcome  n=${entry.count}$connections"
+                }
+            }
         refreshDevGate()
         AlertDialog.Builder(this, R.style.Theme_LibreBridge_Dialog).setView(view).show()
         log("developer menu opened")
