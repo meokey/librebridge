@@ -70,6 +70,34 @@ class LogExportTest {
     }
 
     @Test
+    fun `event log round-trips and sanitises pii`() {
+        val events = listOf(
+            EventLog.Event(200, "ui", "tap connect endpoint=api-ca"),
+            EventLog.Event(100, "screen", "tab librelinkup"),
+        )
+        assertEquals(events, EventLog.decode(EventLog.encode(events)))
+        assertEquals(emptyList<EventLog.Event>(), EventLog.decode(null))
+        val dirty = EventLog.sanitize("tap connect bill@example.com " +
+            "00000000-0000-4000-8000-000000000001 |newline\n")
+        assertFalse(dirty.contains("bill@example.com"))
+        assertFalse(dirty.contains("00000000"))
+        assertFalse(dirty.contains("|"))
+    }
+
+    @Test
+    fun `export env header is redacted too`() {
+        val export = LogExport.build(
+            versionName = "0.4.4", exportedAt = "t",
+            maskedFollowerEmail = null, maskedPatientName = null,
+            maskedPatientId = null, connectionCount = 0,
+            roundLines = emptyList(),
+            envLines = listOf("device: Pixel", "contact bill@example.com"),
+        )
+        assertTrue(export.contains("device: Pixel"))
+        assertFalse(export.contains("bill@example.com"))
+    }
+
+    @Test
     fun `log retention is full with disclosed safety cap`() {
         // No 10-round truncation: kept until manual clear.
         assertEquals(100_000, PollStatus.HISTORY_LIMIT)

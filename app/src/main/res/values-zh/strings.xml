@@ -79,7 +79,7 @@
     <string name="dev_restart_hint">权限显示已授予但 Health Connect 拒绝写入——请完全关闭并重开 LibreBridge 后再试。</string>
     <string name="dev_failed">失败：%1$s</string>
     <string name="btn_open_health_connect">打开 Health Connect 检查</string>
-    <string name="dev_log_title">采集 log——共 %1$d 轮，全量保留至你手动清空（显示最近 %2$d 轮；只有条数和错误码，标识已匿名；安全上限 100,000 轮）：</string>
+    <string name="dev_log_title">事件 log——共 %1$d 条，全量保留至你手动清空（显示最近 %2$d 条；动作、后果、条数和错误码，标识已匿名；安全上限 100,000）：</string>
     <string name="dev_log_empty">尚无采集轮次记录。</string>
     <string name="btn_refresh_log">刷新 log</string>
     <string name="btn_clear_log">清空 log</string>

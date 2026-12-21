@@ -154,10 +154,14 @@ class LibreLinkUpClient(private val store: CredentialStore) {
             val data = runCatching { JSONObject(json).optJSONObject("data") }.getOrNull()
                 ?: return null
             // Region redirect / terms step: data carries no authTicket.
-            val token = data.optJSONObject("authTicket")?.optString("token").orEmpty()
+            val ticket = data.optJSONObject("authTicket")
+            val token = ticket?.optString("token").orEmpty()
+            val expiresAt = ticket?.optLong("expires", 0) ?: 0
             val userId = data.optJSONObject("user")?.optString("id").orEmpty()
             if (token.isEmpty() || userId.isEmpty()) return null
-            return CredentialStore.Session(token, accountIdFor(userId), patientId = "")
+            return CredentialStore.Session(
+                token, accountIdFor(userId), patientId = "", tokenExpiresAt = expiresAt,
+            )
         }
 
         /** First connection's patientId, or null when none is shared. */

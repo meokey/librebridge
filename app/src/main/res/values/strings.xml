@@ -84,7 +84,7 @@
     <string name="dev_restart_hint">Health Connect refused although permission shows granted — fully close and reopen LibreBridge, then retry.</string>
     <string name="dev_failed">Failed: %1$s</string>
     <string name="btn_open_health_connect">Open Health Connect to check</string>
-    <string name="dev_log_title">Collection log — %1$d rounds kept in full until you clear it (showing latest %2$d; counts and error codes only, identifiers anonymised; safety cap 100,000 rounds):</string>
+    <string name="dev_log_title">Event log — %1$d entries kept in full until you clear it (showing latest %2$d; actions, outcomes, counts and error codes only, identifiers anonymised; safety cap 100,000):</string>
     <string name="dev_log_empty">No collection rounds recorded yet.</string>
     <string name="btn_refresh_log">Refresh log</string>
     <string name="btn_clear_log">Clear log</string>

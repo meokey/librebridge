@@ -1,6 +1,7 @@
 package io.github.meokey.librebridge
 
 import android.content.Context
+import android.os.SystemClock
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -24,6 +25,8 @@ class PollWorker(context: Context, params: WorkerParameters) :
     CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
+        val startedMs = SystemClock.elapsedRealtime()
+        fun elapsed() = SystemClock.elapsedRealtime() - startedMs
         val store = CredentialStore(applicationContext)
         if (store.credentials() == null) return Result.success() // not connected
         val writer = HealthConnectWriter(applicationContext)
@@ -35,6 +38,11 @@ class PollWorker(context: Context, params: WorkerParameters) :
             val now = Instant.now()
             val points = GlucosePipeline.parseAndMap(payload, GlucosePipeline.Origin.LIBRE, now)
             if (!writer.isAvailable || !writer.hasWritePermission()) {
+                EventLog.record(
+                    applicationContext, "round",
+                    "fetched points=${points.size} written=0 no-hc-permission " +
+                        "endpoint=api-ca attempt=$runAttemptCount ms=${elapsed()}",
+                )
                 PollStatus.record(
                     applicationContext, ok = false, count = points.size,
                     error = "health-connect",
@@ -43,12 +51,23 @@ class PollWorker(context: Context, params: WorkerParameters) :
                 return Result.success() // user action needed; retrying will not help
             }
             val written = writer.write(points)
+            EventLog.record(
+                applicationContext, "round",
+                "ok points=${points.size} written=$written " +
+                    "conn=${store.session()?.connectionCount ?: -1} " +
+                    "endpoint=api-ca attempt=$runAttemptCount ms=${elapsed()} " +
+                    "uptimeMin=${SystemClock.elapsedRealtime() / 60_000}",
+            )
             PollStatus.record(
                 applicationContext, ok = true, count = written, error = null,
                 connections = store.session()?.connectionCount ?: -1,
             )
             Result.success()
         } catch (e: LibreLinkUpClient.NoConnectionsException) {
+            EventLog.record(
+                applicationContext, "round",
+                "no-follower conn=0 endpoint=api-ca attempt=$runAttemptCount ms=${elapsed()}",
+            )
             // Signed in, nobody sharing yet: not a failure. Next
             // scheduled run re-checks connections with the token.
             PollStatus.record(
@@ -57,6 +76,10 @@ class PollWorker(context: Context, params: WorkerParameters) :
             )
             Result.success()
         } catch (e: SecurityException) {
+            EventLog.record(
+                applicationContext, "round",
+                "hc-refused SecurityException ms=${elapsed()}",
+            )
             // Platform refused despite the granted list (post-revoke
             // zombie state). Do not retry and do not persist a
             // marker: a full app restart is the cure, and the UI
@@ -64,9 +87,19 @@ class PollWorker(context: Context, params: WorkerParameters) :
             PollStatus.record(applicationContext, ok = false, count = 0, error = "health-connect")
             Result.success()
         } catch (e: LibreLinkUpClient.AuthException) {
+            EventLog.record(
+                applicationContext, "round",
+                "auth-failed ${e.javaClass.simpleName} endpoint=api-ca " +
+                    "attempt=$runAttemptCount ms=${elapsed()}",
+            )
             PollStatus.record(applicationContext, ok = false, count = 0, error = "auth")
             Result.success() // bad sign-in: wait for the user, do not hammer login
         } catch (e: Exception) {
+            EventLog.record(
+                applicationContext, "round",
+                "error ${(e as? LibreLinkUpClient.ApiException)?.let { "http-${it.httpCode}" } ?: e.javaClass.simpleName} " +
+                    "endpoint=api-ca attempt=$runAttemptCount ms=${elapsed()} retrying",
+            )
             PollStatus.record(
                 applicationContext, ok = false, count = 0,
                 error = (e as? LibreLinkUpClient.ApiException)?.let { "http-${it.httpCode}" }
@@ -95,10 +128,12 @@ class PollWorker(context: Context, params: WorkerParameters) :
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(
                 WORK_NAME, ExistingPeriodicWorkPolicy.UPDATE, request,
             )
+            EventLog.record(context, "schedule", "poll scheduled every ${frequencyMinutes}min")
         }
 
         fun cancel(context: Context) {
             WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)
+            EventLog.record(context, "schedule", "poll cancelled")
         }
     }
 }
@@ -234,6 +269,7 @@ object PollStatus {
     /** Manual log deletion (developer menu): history + last line. */
     fun clearLog(context: Context) {
         clear(context)
+        EventLog.clear(context)
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .remove(KEY_HISTORY)
             .apply()

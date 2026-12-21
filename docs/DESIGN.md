@@ -609,3 +609,19 @@ Abbott, "How LibreLinkUp App Works" — https://www.freestyle.abbott/en-ca/suppo
   Clear log button does. 根因是打开菜单时的静态快照；现打开/
   手动/每 5 秒/复制时均新鲜读取，全量保留至手动清空，断开
   连接不清 log。
+- **Event log + troubleshooting header / 事件日志与排障环境头**
+  (Bill 2026-12-20): log expands from rounds to events — button
+  taps (Connect/Disconnect/Grant/Revoke jump/frequency/optional
+  settings/dev mock write-delete/copy/clear), screen/tab entries
+  (consent, tabs, dev menu), app foreground/background, permission
+  grant/revoke detection, WorkManager schedule/cancel, and each
+  action's outcome (success/failure/state change/counts). Round
+  events carry endpoint region (api-ca), HTTP status/error class,
+  retry attempt, graph points, written count, duration, uptime.
+  Copy export tops with an environment header: app version,
+  Android version/API, device model, locale/unit, timezone, HC
+  permission state, battery-optimisation state, background-data
+  restriction, network type, frequency, consent state, token
+  presence/expiry (never the token). Never recorded: password,
+  token, plaintext name/patient id/email, glucose values. 事件
+  日志记录动作与后果，复制置顶环境头，全匿名。

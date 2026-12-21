@@ -39,6 +39,10 @@ import kotlinx.coroutines.withContext
  */
 class MainActivity : ComponentActivity() {
 
+    /** Event log: user actions + outcomes, anonymised (v0.4.4). */
+    private fun event(category: String, detail: String) =
+        EventLog.record(this, category, detail)
+
     private lateinit var writer: HealthConnectWriter
     private lateinit var store: CredentialStore
     private var versionTaps = 0
@@ -47,7 +51,9 @@ class MainActivity : ComponentActivity() {
         registerForActivityResult(PermissionController.createRequestPermissionResultContract()) { granted ->
             // A fresh grant through the system screen clears any
             // stale-revoke marker (see effectiveWritePermission).
-            if (HealthConnectWriter.WRITE_PERMISSION in granted) setRevokePending(false)
+            val writeGranted = HealthConnectWriter.WRITE_PERMISSION in granted
+            if (writeGranted) setRevokePending(false)
+            event("permission", "grant result write=${if (writeGranted) "granted" else "denied"}")
             refreshStatus()
         }
 
@@ -55,12 +61,19 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         writer = HealthConnectWriter(this)
         store = CredentialStore(this)
+        event("app", "started version=${BuildConfig.VERSION_NAME}")
         if (hasAgreed()) showMain() else showConsent(firstRun = true)
     }
 
     override fun onResume() {
         super.onResume()
+        event("app", "foreground")
         refreshStatus()
+    }
+
+    override fun onPause() {
+        event("app", "background")
+        super.onPause()
     }
 
     // --- consent gate ---------------------------------------------------
@@ -103,24 +116,31 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun showConsent(firstRun: Boolean) {
+        event("screen", if (firstRun) "consent shown first-run" else "how-it-works opened")
         setContentView(R.layout.view_consent)
         applySystemBarInsets(findViewById(R.id.root))
         findViewById<TextView>(R.id.consent_body).text = getString(R.string.consent_body)
         findViewById<TextView>(R.id.consent_link).setOnClickListener {
+            event("ui", "tap official link what-is-librelinkup")
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(OFFICIAL_LINK)))
         }
         findViewById<TextView>(R.id.consent_link2).setOnClickListener {
+            event("ui", "tap official link how-librelinkup-works")
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(OFFICIAL_LINK_2)))
         }
         val agree = findViewById<Button>(R.id.btn_agree)
         val decline = findViewById<Button>(R.id.btn_decline)
         if (firstRun) {
             agree.setOnClickListener {
+                event("ui", "tap agree consent accepted")
                 getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                     .edit().putBoolean(KEY_AGREED, true).apply()
                 showMain()
             }
-            decline.setOnClickListener { finish() }
+            decline.setOnClickListener {
+                event("ui", "tap decline consent refused app closed")
+                finish()
+            }
         } else {
             agree.text = getString(R.string.btn_back)
             agree.setOnClickListener { showMain() }
@@ -153,6 +173,7 @@ class MainActivity : ComponentActivity() {
                 R.id.freq_60 -> 60
                 else -> 15
             }
+            event("ui", "frequency changed to ${minutes}min")
             PollStatus.setFrequency(this, minutes)
             if (store.credentials() != null) PollWorker.schedule(this, minutes)
             refreshStatus()
@@ -162,6 +183,7 @@ class MainActivity : ComponentActivity() {
 connect(email.text.toString().trim(), password.text.toString())
         }
         findViewById<Button>(R.id.btn_disconnect).setOnClickListener {
+            event("ui", "tap disconnect credentials cleared log kept")
             store.clearCredentials()
             PollStatus.clear(this)
             findViewById<TextView>(R.id.poll_status)?.text = ""
@@ -170,6 +192,7 @@ connect(email.text.toString().trim(), password.text.toString())
             refreshStatus()
         }
         findViewById<Button>(R.id.btn_grant).setOnClickListener {
+            event("ui", "tap grant write permission")
             requestPermission.launch(setOf(HealthConnectWriter.WRITE_PERMISSION))
         }
         findViewById<Button>(R.id.btn_revoke).setOnClickListener {
@@ -178,18 +201,24 @@ connect(email.text.toString().trim(), password.text.toString())
             // a zombie state (fresh grant, writes still refused).
             // Google's own guidance: send users to Health Connect
             // settings to revoke there.
+            event("ui", "tap remove permission opens hc settings")
             findViewById<TextView>(R.id.revoke_note)?.visibility = View.VISIBLE
             openHealthConnectSettings()
         }
         findViewById<Button>(R.id.btn_hc_settings).setOnClickListener {
+            event("ui", "tap open hc settings")
             openHealthConnectSettings()
         }
         // Each optional permission opens its own most-direct system
         // entry (see SettingsIntents); App info is only the fallback
         // for devices without the direct activity.
         fun openOptional(setting: SettingsIntents.OptionalSetting) {
+            event("ui", "tap optional setting ${setting.name.lowercase()}")
             runCatching { startActivity(SettingsIntents.intent(setting, packageName)) }
-                .onFailure { startActivity(SettingsIntents.appInfoIntent(packageName)) }
+                .onFailure {
+                    event("ui", "optional setting ${setting.name.lowercase()} fallback app-info")
+                    startActivity(SettingsIntents.appInfoIntent(packageName))
+                }
         }
         findViewById<Button>(R.id.btn_opt_battery).setOnClickListener {
             openOptional(SettingsIntents.OptionalSetting.BATTERY)
@@ -200,7 +229,10 @@ connect(email.text.toString().trim(), password.text.toString())
         findViewById<Button>(R.id.btn_opt_mobile).setOnClickListener {
             openOptional(SettingsIntents.OptionalSetting.MOBILE_DATA)
         }
-        findViewById<Button>(R.id.btn_about).setOnClickListener { showConsent(firstRun = false) }
+        findViewById<Button>(R.id.btn_about).setOnClickListener {
+            event("ui", "tap how-it-works")
+            showConsent(firstRun = false)
+        }
         setupTabs()
         val version = findViewById<TextView>(R.id.version)
         version.text = getString(R.string.version_format, BuildConfig.VERSION_NAME)
@@ -234,15 +266,25 @@ connect(email.text.toString().trim(), password.text.toString())
                 )
             }
         }
+        val tabNames = mapOf(
+            R.id.tab_btn_connect to "librelinkup",
+            R.id.tab_btn_health to "health-connect",
+            R.id.tab_btn_optional to "optional",
+        )
         for ((buttonId, _) in tabs) {
-            findViewById<Button>(buttonId).setOnClickListener { select(buttonId) }
+            findViewById<Button>(buttonId).setOnClickListener {
+                event("screen", "tab ${tabNames[buttonId]}")
+                select(buttonId)
+            }
         }
         select(R.id.tab_btn_connect)
     }
 
     private fun connect(email: String, password: String) {
         val status = findViewById<TextView>(R.id.connect_status) ?: return
+        event("ui", "tap connect endpoint=api-ca")
         if (email.isEmpty() || password.isEmpty()) {
+            event("connect", "failed empty email or password")
             status.text = getString(R.string.connect_failed, "empty")
             return
         }
@@ -268,6 +310,10 @@ connect(email.text.toString().trim(), password.text.toString())
                 }
             }
             result.onSuccess { (count, connections, written) ->
+                event(
+                    "connect",
+                    "ok conn=$connections records=$count written=$written endpoint=api-ca",
+                )
                 store.saveCredentials(email, null)
                 PollWorker.schedule(this@MainActivity, PollStatus.frequency(this@MainActivity))
                 PollStatus.record(
@@ -282,6 +328,7 @@ connect(email.text.toString().trim(), password.text.toString())
                 }
             }.onFailure { e ->
                 if (e is LibreLinkUpClient.NoConnectionsException) {
+                    event("connect", "signed-in no-follower conn=0 endpoint=api-ca")
                     // Login verified, nobody sharing yet: a waiting
                     // state, not a failure. Scheduled polls re-check
                     // connections with the cached token.
@@ -301,6 +348,7 @@ connect(email.text.toString().trim(), password.text.toString())
                     // Error text carries no credentials or response bodies.
                     val code = (e as? LibreLinkUpClient.ApiException)
                         ?.let { "HTTP ${it.httpCode}" } ?: e.javaClass.simpleName
+                    event("connect", "failed $code endpoint=api-ca")
                     PollStatus.record(
                         this@MainActivity, ok = false, count = 0, error = code,
                     )
@@ -373,6 +421,17 @@ connect(email.text.toString().trim(), password.text.toString())
 
         lifecycleScope.launch {
             val granted = effectiveWritePermission()
+            val prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val lastKnown = prefs.getString(KEY_LAST_HC_GRANTED, null)
+            if (lastKnown != granted.toString()) {
+                prefs.edit().putString(KEY_LAST_HC_GRANTED, granted.toString()).apply()
+                if (lastKnown != null) {
+                    event(
+                        "permission",
+                        "hc write ${if (granted) "granted" else "revoked"} detected",
+                    )
+                }
+            }
             status.text = when {
                 !writer.isAvailable -> getString(R.string.status_unavailable)
                 granted -> getString(R.string.status_granted)
@@ -387,10 +446,12 @@ connect(email.text.toString().trim(), password.text.toString())
     // --- developer menu -------------------------------------------------
 
     private fun showDevMenu() {
+        event("screen", "dev menu opened")
         val view = layoutInflater.inflate(R.layout.dialog_dev, null)
         val devStatus = view.findViewById<TextView>(R.id.dev_status)
         val openHealth = view.findViewById<Button>(R.id.btn_open_health_connect)
         openHealth.setOnClickListener {
+            event("ui", "dev tap open health connect")
             // One-tap verification: Health Connect data management,
             // falling back to its home screen. The status text keeps
             // the manual path (Blood glucose -> LibreBridge).
@@ -437,6 +498,7 @@ connect(email.text.toString().trim(), password.text.toString())
             }
         }
         fun devFailure(e: Throwable) {
+            event("dev", "failed ${e.javaClass.simpleName}")
             // One line: reason + error code (exception type).
             if (e is SecurityException) setRevokePending(true)
             val hint = if (e is SecurityException) " " + getString(R.string.dev_restart_hint) else ""
@@ -445,6 +507,7 @@ connect(email.text.toString().trim(), password.text.toString())
             refreshStatus()
         }
         writeButton.setOnClickListener {
+            event("ui", "dev tap write mock")
             lifecycleScope.launch {
                 runCatching {
                     val at = Instant.now()
@@ -453,12 +516,17 @@ connect(email.text.toString().trim(), password.text.toString())
                         payload, GlucosePipeline.Origin.MOCK, at,
                     )
                     writer.write(mockPoints)
-                }.onSuccess { report(getString(R.string.dev_imported, it), verifyInHealthConnect = true) }
+                }.onSuccess {
+                    event("dev", "mock written n=$it")
+                    report(getString(R.string.dev_imported, it), verifyInHealthConnect = true)
+                }
                     .onFailure { devFailure(it) }
             }
         }
         deleteButton.setOnClickListener {
+            event("ui", "dev tap delete mock")
             deleteByPrefix(GlucosePipeline.Origin.MOCK.idPrefix, ::devFailure) {
+                event("dev", "mock deleted")
                 report(getString(R.string.dev_deleted_mock), verifyInHealthConnect = true)
             }
         }
@@ -472,7 +540,8 @@ connect(email.text.toString().trim(), password.text.toString())
         // again at copy time (full log, not just what is shown).
         val logFormat = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT)
             .withLocale(Locale.getDefault())
-        fun roundLines(): List<String> = PollStatus.history(this).map { entry ->
+        fun roundLines(): List<String> {
+            val rounds = PollStatus.history(this).map { entry ->
             val time = logFormat.format(
                 Instant.ofEpochSecond(entry.epochSecond)
                     .atZone(ZoneId.systemDefault()),
@@ -483,7 +552,16 @@ connect(email.text.toString().trim(), password.text.toString())
             } else {
                 ""
             }
-            "$time  $outcome  n=${entry.count}$connections"
+                entry.epochSecond to "$time  [round] $outcome  n=${entry.count}$connections"
+            }
+            val events = EventLog.events(this).map { entry ->
+                val time = logFormat.format(
+                    Instant.ofEpochSecond(entry.epochSecond)
+                        .atZone(ZoneId.systemDefault()),
+                )
+                entry.epochSecond to "$time  [${entry.category}] ${entry.detail}"
+            }
+            return (rounds + events).sortedByDescending { it.first }.map { it.second }
         }
         val logView = view.findViewById<TextView>(R.id.dev_log)
         fun refreshLog() {
@@ -497,9 +575,13 @@ connect(email.text.toString().trim(), password.text.toString())
             }
         }
         refreshLog()
-        view.findViewById<Button>(R.id.btn_refresh_log).setOnClickListener { refreshLog() }
+        view.findViewById<Button>(R.id.btn_refresh_log).setOnClickListener {
+            event("ui", "dev tap refresh log")
+            refreshLog()
+        }
         view.findViewById<Button>(R.id.btn_clear_log).setOnClickListener {
             PollStatus.clearLog(this)
+            event("ui", "dev tap clear log cleared")
             refreshLog()
             report(getString(R.string.dev_log_cleared))
         }
@@ -508,25 +590,29 @@ connect(email.text.toString().trim(), password.text.toString())
         // patient id hash tag, masked email); glucose values are
         // never in the log (counts only).
         view.findViewById<Button>(R.id.btn_copy_log).setOnClickListener {
-            refreshLog()
-            val session = store.session()
-            val export = LogExport.build(
-                versionName = BuildConfig.VERSION_NAME,
-                exportedAt = DateTimeFormatter.ISO_OFFSET_DATE_TIME.format(
-                    Instant.now().atZone(ZoneId.systemDefault()),
-                ),
-                maskedFollowerEmail = store.credentials()?.email
-                    ?.let { Anonymize.maskEmail(it) },
-                maskedPatientName = session?.patientMaskedName,
-                maskedPatientId = session?.patientId
-                    ?.takeIf { it.isNotEmpty() }
-                    ?.let { Anonymize.maskPatientId(it) },
-                connectionCount = session?.connectionCount ?: -1,
-                roundLines = roundLines(),
-            )
-            val clipboard = getSystemService(ClipboardManager::class.java)
-            clipboard.setPrimaryClip(ClipData.newPlainText("LibreBridge log", export))
-            report(getString(R.string.dev_log_copied))
+            event("ui", "dev tap copy full log")
+            lifecycleScope.launch {
+                refreshLog()
+                val session = store.session()
+                val export = LogExport.build(
+                    versionName = BuildConfig.VERSION_NAME,
+                    exportedAt = DateTimeFormatter.ISO_OFFSET_DATE_TIME.format(
+                        Instant.now().atZone(ZoneId.systemDefault()),
+                    ),
+                    maskedFollowerEmail = store.credentials()?.email
+                        ?.let { Anonymize.maskEmail(it) },
+                    maskedPatientName = session?.patientMaskedName,
+                    maskedPatientId = session?.patientId
+                        ?.takeIf { it.isNotEmpty() }
+                        ?.let { Anonymize.maskPatientId(it) },
+                    connectionCount = session?.connectionCount ?: -1,
+                    roundLines = roundLines(),
+                    envLines = envHeader(session),
+                )
+                val clipboard = getSystemService(ClipboardManager::class.java)
+                clipboard.setPrimaryClip(ClipData.newPlainText("LibreBridge log", export))
+                report(getString(R.string.dev_log_copied))
+            }
         }
         refreshDevGate()
         val dialog = AlertDialog.Builder(this, R.style.Theme_LibreBridge_Dialog)
@@ -539,6 +625,57 @@ connect(email.text.toString().trim(), password.text.toString())
             }
         }
         log("developer menu opened")
+    }
+
+    /**
+     * Troubleshooting environment header for the log export
+     * (v0.4.4): device/OS/locale/unit/timezone, permission and
+     * restriction states, network type, frequency, consent, token
+     * presence/expiry (never the token), endpoint region.
+     */
+    private suspend fun envHeader(session: CredentialStore.Session?): List<String> {
+        val power = getSystemService(android.os.PowerManager::class.java)
+        val connectivity =
+            getSystemService(android.net.ConnectivityManager::class.java)
+        val network = connectivity.activeNetwork
+        val caps = network?.let { connectivity.getNetworkCapabilities(it) }
+        val networkType = when {
+            caps == null -> "none"
+            caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) -> "wifi"
+            caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR) -> "cellular"
+            caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET) -> "ethernet"
+            else -> "other"
+        }
+        val backgroundRestricted =
+            connectivity.restrictBackgroundStatus ==
+                android.net.ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED
+        val locale = Locale.getDefault()
+        val tokenExpiry = session?.tokenExpiresAt?.takeIf { it > 0 }?.let {
+            DateTimeFormatter.ISO_OFFSET_DATE_TIME.format(
+                Instant.ofEpochSecond(it).atZone(ZoneId.systemDefault()),
+            )
+        } ?: "unknown"
+        return listOf(
+            "android: ${android.os.Build.VERSION.RELEASE} (API ${android.os.Build.VERSION.SDK_INT})",
+            "device: ${android.os.Build.MODEL}",
+            "locale: ${locale.toLanguageTag()} unit=" +
+                if (GlucoseUnits.forLocale(locale) == GlucoseUnits.Unit.MMOL_PER_L) {
+                    "mmol/L"
+                } else {
+                    "mg/dL"
+                },
+            "timezone: ${ZoneId.systemDefault().id}",
+            "hc-write-permission: " +
+                if (effectiveWritePermission()) "granted" else "not-granted",
+            "battery-unrestricted: " +
+                power.isIgnoringBatteryOptimizations(packageName),
+            "background-data-restricted: $backgroundRestricted",
+            "network: $networkType",
+            "frequency-min: ${PollStatus.frequency(this)}",
+            "consent-agreed: ${hasAgreed()}",
+            "endpoint: api-ca.libreview.io",
+            "token: ${if (session != null) "present" else "absent"} expires=$tokenExpiry",
+        )
     }
 
     private fun deleteByPrefix(prefix: String, onFailure: (Throwable) -> Unit, onDone: () -> Unit) {
@@ -573,6 +710,7 @@ connect(email.text.toString().trim(), password.text.toString())
         private const val PREFS = "librebridge"
         private const val KEY_AGREED = "pathway_agreed"
         private const val KEY_REVOKE_PENDING = "hc_revoke_pending" // v0.3.3 legacy, cleared on use
+        private const val KEY_LAST_HC_GRANTED = "last_hc_granted"
         @Volatile private var revokePendingProcess = false
         private const val DEV_MENU_TAPS = 7
         private const val DEV_PREVIEW_COUNT = 4

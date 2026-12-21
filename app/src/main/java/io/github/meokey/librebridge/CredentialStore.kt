@@ -62,6 +62,9 @@ class CredentialStore(context: Context) {
         // Already anonymised ("B*** C***") at parse time; the real
         // name is never stored, shown, or logged (v0.4.4).
         val patientMaskedName: String = "",
+        // Token expiry (epoch seconds, 0 = unknown) for diagnostics;
+        // the token itself is never logged.
+        val tokenExpiresAt: Long = 0,
     )
 
     fun saveSession(session: Session) {
@@ -71,6 +74,7 @@ class CredentialStore(context: Context) {
             .put("patientId", session.patientId)
             .put("connectionCount", session.connectionCount)
             .put("patientMaskedName", session.patientMaskedName)
+            .put("tokenExpiresAt", session.tokenExpiresAt)
             .toString()
         prefs.edit().putString(KEY_SESSION, encrypt(json)).apply()
     }
@@ -83,10 +87,11 @@ class CredentialStore(context: Context) {
         val patientId = json.optString("patientId")
         val connectionCount = json.optInt("connectionCount", -1)
         val patientMaskedName = json.optString("patientMaskedName")
+        val tokenExpiresAt = json.optLong("tokenExpiresAt", 0)
         return if (token.isEmpty() || accountId.isEmpty()) {
             null
         } else {
-            Session(token, accountId, patientId, connectionCount, patientMaskedName)
+            Session(token, accountId, patientId, connectionCount, patientMaskedName, tokenExpiresAt)
         }
     }
 

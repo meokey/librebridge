@@ -78,10 +78,12 @@ object LogExport {
         maskedPatientId: String?,
         connectionCount: Int,
         roundLines: List<String>,
+        envLines: List<String> = emptyList(),
     ): String = buildString {
         appendLine("LibreBridge log (anonymized: no names, ids, credentials, or glucose values)")
         appendLine("version: $versionName")
         appendLine("exported: $exportedAt")
+        envLines.forEach { appendLine(Anonymize.redact(it)) }
         appendLine("follower: ${maskedFollowerEmail ?: "(not connected)"}")
         val patient = listOfNotNull(
             maskedPatientName?.takeIf { it.isNotEmpty() },
@@ -90,7 +92,7 @@ object LogExport {
         appendLine(
             "connection: ${patient.ifEmpty { "(none)" }} count=$connectionCount",
         )
-        appendLine("rounds (newest first):")
+        appendLine("events + rounds (newest first):")
         if (roundLines.isEmpty()) {
             appendLine("(no collection rounds recorded yet)")
         } else {
