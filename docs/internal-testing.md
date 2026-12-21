@@ -31,7 +31,7 @@ LibreBridge is Canada-only (connects solely to api-ca.libreview.io; no region-re
 
 ### App content 口径（Internal 也照此填，Production 直接沿用）
 
-- **商店素材**：`docs/store-assets/` — icon-512.png（512×512）、feature-graphic-1024x500.png、两张 1080×1920 截图（示意渲染，正式公开前换真机截图）。
+- **商店素材**：`docs/store-assets/` — icon-512.png（512×512）、feature-graphic-1024x500.png、三张 1152×2048 真机截图（姓名/coverage/last-checked 已涂黑）。
 - **Play App Signing**：首次上传时开启（默认即开）；upload keystore（alias `librebridge`）+ 密码线下备份在 Bill 密码管理器，不进 Git。包名与签名定死不换。
 - **versionCode**：每版递增（v0.4.13 = 22）；同 versionCode 重传会被 Play 拒绝，改代码必升版。
 - **Health apps 宣言**（Production 时）：类别选 Medical → Diseases and Conditions Management（糖尿病数据同步）；声明非医疗器械、不诊断/治疗/预防、无实时警报；外部硬件为 FreeStyle Libre 传感器（经 LibreLinkUp follower 或 LibreView CSV 读取，非蓝牙直连）。
@@ -76,7 +76,7 @@ LibreBridge is Canada-only (connects solely to api-ca.libreview.io; no region-re
 
 ### App content answers (fill the same for Internal; reuse for Production)
 
-- **Store assets**: `docs/store-assets/` — icon-512.png (512×512), feature-graphic-1024x500.png, two 1080×1920 screenshots (illustrative renders; replace with real device captures before any public listing).
+- **Store assets**: `docs/store-assets/` — icon-512.png (512×512), feature-graphic-1024x500.png, three 1152×2048 real-device screenshots (names/coverage/last-checked redacted).
 - **Play App Signing**: enable at first upload (the default); keep the upload keystore (alias `librebridge`) and its password backed up offline in Bill's password manager, never in Git. Package name and signing key are fixed forever.
 - **versionCode**: increments every release (v0.4.13 = 22); Play rejects re-uploads of the same versionCode, so any code change ships as a new version.
 - **Health apps declaration** (at Production): Medical → Diseases and Conditions Management (diabetes data sync); declare not a medical device, no diagnosis/treatment/prevention, no real-time alarms; external hardware is the FreeStyle Libre sensor, read via a LibreLinkUp follower account or LibreView CSV, never direct Bluetooth.
