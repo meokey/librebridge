@@ -773,9 +773,11 @@ class MainActivity : ComponentActivity() {
                     )
                     return@onSuccess
                 }
-                // Name-hash check (v0.4.6): same hash as the confirmed
-                // owner name -> plain stats preview; different (or
-                // owner unset / no name in file) -> masked re-confirm.
+                // Name-hash check: write only on exact owner match.
+                // Mismatch (v0.4.8, Bill 2026-12-21) cannot be
+                // re-confirmed into writing — statistics only /
+                // cancel, Import greyed. Changing the owner name is
+                // done deliberately in the name section, not here.
                 val nameMatches = PatientGate.decide(
                     PatientGate.ownerNameHash(this@MainActivity),
                     result.generatedByNameHash.takeIf { it.isNotEmpty() },
@@ -794,7 +796,20 @@ class MainActivity : ComponentActivity() {
                     csvDate(result.lastTime!!.epochSecond),
                     result.skippedNoValue, result.skippedInvalid,
                 )
-                AlertDialog.Builder(this@MainActivity, R.style.Theme_LibreBridge_Dialog)
+                if (!nameMatches) {
+                    ImportStats.record(
+                        this@MainActivity, ImportStats.Source.CSV, result.points,
+                        patientKey = result.generatedByNameHash.take(8),
+                    )
+                    event(
+                        "csv",
+                        "name-mismatch stats-only generated-by=" +
+                            "${result.maskedGeneratedBy} n=${result.importable} written=0",
+                    )
+                }
+                val dialog = AlertDialog.Builder(
+                    this@MainActivity, R.style.Theme_LibreBridge_Dialog,
+                )
                     .setTitle(R.string.csv_preview_title)
                     .setMessage(message)
                     .setPositiveButton(R.string.btn_csv_confirm) { _, _ ->
@@ -820,6 +835,9 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                     .show()
+                if (!nameMatches) {
+                    dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
+                }
             }
         }
     }
@@ -838,6 +856,16 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun confirmCsvImport(result: LibreViewCsv.Result) {
+        // Defence in depth: never write a name-mismatched CSV even
+        // if a future UI path reaches here (v0.4.8).
+        if (!PatientGate.decide(
+                PatientGate.ownerNameHash(this),
+                result.generatedByNameHash.takeIf { it.isNotEmpty() },
+            )
+        ) {
+            event("csv", "import refused name-mismatch written=0")
+            return
+        }
         val status = findViewById<TextView>(R.id.csv_status)
         lifecycleScope.launch {
             if (!effectiveWritePermission()) {
