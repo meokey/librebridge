@@ -40,13 +40,18 @@ class PollWorker(context: Context, params: WorkerParameters) :
             // others are statistics-only, values discarded.
             val paused = PatientGate.pausedHashes(applicationContext)
             val graphs = LibreLinkUpClient(store).fetchAll(pausedHashes = paused)
+            // conn= in every round line is the total shared-connection
+            // count (v0.4.13), matching the summary line; graphs.size
+            // shrinks when patients are paused and read as a mismatch.
+            val totalConnections =
+                store.session()?.connectionCount ?: graphs.size
             // Paused patients: listed, graph not fetched (v0.4.12).
             for (patient in store.session()?.patients.orEmpty()) {
                 if (patient.nameHash in paused) {
                     EventLog.record(
                         applicationContext, "round",
                         "paused patient=${patient.maskedName}#${patient.nameHash.take(8)} " +
-                            "skipped conn=${store.session()?.connectionCount ?: graphs.size} " +
+                            "skipped conn=$totalConnections " +
                             "endpoint=api-ca attempt=$runAttemptCount",
                     )
                 }
@@ -78,7 +83,7 @@ class PollWorker(context: Context, params: WorkerParameters) :
                             applicationContext, "round",
                             "${if (mockHeld) "mock-mode" else "patient-unconfirmed"} " +
                                 "stats-only patient=${graph.patient.maskedName}#$tag " +
-                                "points=${points.size} written=0 conn=${graphs.size} " +
+                                "points=${points.size} written=0 conn=$totalConnections " +
                                 "endpoint=api-ca attempt=$runAttemptCount ms=${elapsed()}",
                         )
                     }
@@ -87,7 +92,7 @@ class PollWorker(context: Context, params: WorkerParameters) :
                         EventLog.record(
                             applicationContext, "round",
                             "fetched patient=${graph.patient.maskedName}#$tag " +
-                                "points=${points.size} written=0 no-hc-permission " +
+                                "points=${points.size} written=0 conn=$totalConnections no-hc-permission " +
                                 "endpoint=api-ca attempt=$runAttemptCount ms=${elapsed()}",
                         )
                     }
@@ -98,7 +103,7 @@ class PollWorker(context: Context, params: WorkerParameters) :
                         EventLog.record(
                             applicationContext, "round",
                             "ok patient=${graph.patient.maskedName}#$tag " +
-                                "points=${points.size} written=$written conn=${graphs.size} " +
+                                "points=${points.size} written=$written conn=$totalConnections " +
                                 "endpoint=api-ca attempt=$runAttemptCount ms=${elapsed()} " +
                                 "uptimeMin=${SystemClock.elapsedRealtime() / 60_000}",
                         )
@@ -116,7 +121,7 @@ class PollWorker(context: Context, params: WorkerParameters) :
                     anyHeld -> "patient-unconfirmed"
                     else -> null
                 },
-                connections = store.session()?.connectionCount ?: graphs.size,
+                connections = totalConnections,
             )
             Result.success()
         } catch (e: LibreLinkUpClient.NoConnectionsException) {

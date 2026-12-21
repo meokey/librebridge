@@ -807,3 +807,15 @@ Abbott, "How LibreLinkUp App Works" — https://www.freestyle.abbott/en-ca/suppo
 - **Need** (Bill 2026-12-21): a per-patient polling toggle in the LibreLinkUp collection section, so one shared patient can be paused (e.g. family member collecting on their own phone) without disconnecting the whole follower account.
 - **Design**: default on (existing behaviour unchanged); off still lists connections each round (UI shows the patient as paused) but fetches no graph, writes nothing, counts no statistics; the paused set persists by name hash, no new patientId field; toggle changes and per-round skips are logged (masked name + hash tag).
 - **Refresh check**: collection numbers render via refreshStatus to refreshImportStats; onResume already refreshed, tab return did not (setupTabs select only toggled visibility) — tab selection now calls refreshStatus.
+
+## 23. v0.4.13 conn 口径统一 + internal publish 文档 (2026-12-21)
+
+### 中文
+
+- **conn 口径**：round log 每行 conn=连接总数（session connectionCount），ok/stats-only/paused/no-hc-permission 同口径，与汇总行一致。此前 ok/stats-only 行用 graphs.size，patient 被 toggle 暂停后数字变小，与汇总 conn 对不上（Bill 2026-12-21 实测 log 发现）。
+- **Internal publish**：Play Console 验证通过，走 Internal testing 分发（免 Health 宣言、免封闭测试）；手册 docs/internal-testing.md 双语整章（AAB 上传、测试者邀请、仅加拿大、App access 备注、Weiwei 手机首轮预期）。文档全扫与 v0.4.13 行为对齐（toggle、Canada-only、脱敏、Disconnect、元数据清单）。
+
+### English
+
+- **conn semantics**: every round-log line reports conn= as the total shared-connection count (session connectionCount) — ok, stats-only, paused, and no-hc-permission lines alike — matching the summary line. Previously ok/stats-only lines used graphs.size, which shrinks when a patient is paused by the toggle and disagreed with the summary (spotted in Bill's 2026-12-21 device log).
+- **Internal publish**: Play Console verification passed; distribution is Internal testing (no Health declaration, no closed test). Runbook in docs/internal-testing.md, whole-chapter bilingual (AAB upload, tester invites, Canada only, App access notes, first-round expectations on Weiwei's phone). Full docs sweep aligned with v0.4.13 behaviour (toggle, Canada-only, masked logs, Disconnect scope, metadata inventory).

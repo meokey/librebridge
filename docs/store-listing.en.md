@@ -6,7 +6,7 @@ Important: LibreBridge is not a medical device and does not diagnose, treat, cur
 LibreBridge fills one narrow gap: the official FreeStyle Libre app does not sync readings to Android Health Connect. LibreBridge copies your blood glucose readings into Health Connect on your own phone, write-only, with least privilege and no developer server in between.
 
 HOW IT WORKS
-• LibreLinkUp Follower Sync (Canada only): Sign in once using a dedicated LibreLinkUp follower account invited by the wearer (connects directly to Abbott's Canadian endpoint, api-ca.libreview.io). Choose a background check interval of 15, 30, or 60 minutes.
+• LibreLinkUp Follower Sync (Canada only): Sign in once using a dedicated LibreLinkUp follower account invited by the wearer (connects directly to Abbott's Canadian endpoint, api-ca.libreview.io). Choose a background check interval of 15, 30, or 60 minutes. Each shared patient has a polling toggle; paused patients stay listed but are not fetched.
 • LibreView CSV Import: Backfill older history or fill gaps manually using the Android system file picker. Only the single file you choose is read in memory and never kept on disk.
 • Automatic Deduplication: Both sources share deterministic record IDs, so overlapping syncs and CSV imports update existing Health Connect entries instead of duplicating them.
 • Owner-Name Confirmation Gate: Confirm the phone owner's first and last name once (stored only as a one-way SHA-256 hash and masked label) so another person's shared readings are never accidentally written into your Health Connect profile.

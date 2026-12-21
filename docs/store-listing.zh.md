@@ -6,7 +6,7 @@
 LibreBridge 只补一个缺口：官方 FreeStyle Libre 应用不会将血糖读数同步到 Android Health Connect。LibreBridge 将血糖读数直接写入您本机的 Health Connect，仅限写入、最小权限、无任何开发者中间服务器。
 
 核心功能
-• LibreLinkUp 关注者同步（仅限加拿大区）：使用佩戴者邀请的专用 LibreLinkUp 关注者账号登录一次（直连雅培加拿大接口 api-ca.libreview.io），支持每 15、30 或 60 分钟后台检查一次。
+• LibreLinkUp 关注者同步（仅限加拿大区）：使用佩戴者邀请的专用 LibreLinkUp 关注者账号登录一次（直连雅培加拿大接口 api-ca.libreview.io），支持每 15、30 或 60 分钟后台检查一次。每个共享 patient 有轮询开关；暂停的 patient 仍列出但不拉取。
 • LibreView CSV 导入：通过 Android 系统文件选择器手动补全历史记录或修补缺口，仅在内存中读取您选中的单个文件，不留存副本。
 • 自动去重：两种来源使用统一的确定性记录 ID，重叠的定时同步与 CSV 导入会自动更新同一条记录，避免重复。
 • 机主姓名核验门：只需确认一次机主姓名（本地仅保存单向 SHA-256 哈希和脱敏标签），防止误将他人的共享数据写入当前手机的 Health Connect。
