@@ -247,9 +247,11 @@ connect(email.text.toString().trim(), password.text.toString())
 
     /** Bottom tab bar: exactly one tab container visible at a time. */
     private fun setupTabs() {
+        // Tab order (Bill 2026-12-20): Health Connect first
+        // (default), LibreLinkUp second, Optional third.
         val tabs = listOf(
-            R.id.tab_btn_connect to R.id.tab_connect,
             R.id.tab_btn_health to R.id.tab_health,
+            R.id.tab_btn_connect to R.id.tab_connect,
             R.id.tab_btn_optional to R.id.tab_optional,
         )
         fun select(selectedButton: Int) {
@@ -277,7 +279,7 @@ connect(email.text.toString().trim(), password.text.toString())
                 select(buttonId)
             }
         }
-        select(R.id.tab_btn_connect)
+        select(R.id.tab_btn_health)
     }
 
     private fun connect(email: String, password: String) {

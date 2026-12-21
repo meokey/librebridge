@@ -625,3 +625,6 @@ Abbott, "How LibreLinkUp App Works" — https://www.freestyle.abbott/en-ca/suppo
   presence/expiry (never the token). Never recorded: password,
   token, plaintext name/patient id/email, glucose values. 事件
   日志记录动作与后果，复制置顶环境头，全匿名。
+- **Tab order / tab 顺序** (Bill 2026-12-20): Health Connect
+  first (default tab), LibreLinkUp second, Optional third.
+  Health Connect 第一（默认打开）、LibreLinkUp 第二、Optional 第三。
