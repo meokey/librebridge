@@ -7,7 +7,6 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import android.os.UserManager
 import android.provider.Settings
 import android.text.Editable
 import android.text.TextWatcher
@@ -326,16 +325,15 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * Owner first+last name confirmation (v0.4.6). Prefilled from the
-     * Android user profile name when available without extra
-     * permission (often just a nickname, so the user confirms/edits);
-     * no READ_CONTACTS. Only the name hash + masked name are stored.
+     * Owner first+last name confirmation (v0.4.6). Manual entry:
+     * the Android user profile name (UserManager.getUserName)
+     * requires a privileged permission (MANAGE_USERS etc., lint
+     * verified 2026-12-21) and the contacts "me" card needs
+     * READ_CONTACTS — neither is worth it for a prefill, so no
+     * prefill. Only the name hash + masked name are stored.
      */
     private fun showOwnerNameDialog() {
-        val profile = runCatching {
-            getSystemService(UserManager::class.java)?.userName
-        }.getOrNull()?.trim().orEmpty()
-        val parts = profile.split(Regex("""\s+""")).filter { it.isNotEmpty() }
+        val parts = emptyList<String>()
         val container = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(48, 16, 48, 0)
@@ -352,7 +350,7 @@ class MainActivity : ComponentActivity() {
         )
         container.addView(first)
         container.addView(last)
-        event("screen", "owner name dialog shown prefilled=${parts.isNotEmpty()}")
+        event("screen", "owner name dialog shown")
         val dialog = AlertDialog.Builder(this, R.style.Theme_LibreBridge_Dialog)
             .setTitle(R.string.name_dialog_title)
             .setMessage(R.string.name_dialog_body)

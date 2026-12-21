@@ -142,7 +142,7 @@
     <string name="btn_name_set">Confirm owner name</string>
     <string name="btn_name_change">Change owner name</string>
     <string name="name_dialog_title">Confirm the phone owner\'s name</string>
-    <string name="name_dialog_body">Enter the first and last name exactly as on the Abbott / LibreView account. Only a hash is stored. Prefilled from this phone\'s user profile when available — please check and correct it.</string>
+    <string name="name_dialog_body">Enter the first and last name exactly as on the Abbott / LibreView account. Only a hash is stored — never the name itself.</string>
     <string name="label_first_name">First name</string>
     <string name="label_last_name">Last name</string>
     <string name="btn_name_save">Save</string>

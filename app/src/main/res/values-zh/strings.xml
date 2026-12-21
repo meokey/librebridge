@@ -136,7 +136,7 @@
     <string name="btn_name_set">确认主人姓名</string>
     <string name="btn_name_change">更改主人姓名</string>
     <string name="name_dialog_title">确认本机主人姓名</string>
-    <string name="name_dialog_body">请输入与 Abbott / LibreView 账号一致的姓和名。只存储 hash。能拿到时已用本机用户 profile 预填——请核对并修正。</string>
+    <string name="name_dialog_body">请输入与 Abbott / LibreView 账号一致的姓和名。只存储 hash，绝不存储姓名本身。</string>
     <string name="label_first_name">名</string>
     <string name="label_last_name">姓</string>
     <string name="btn_name_save">保存</string>
