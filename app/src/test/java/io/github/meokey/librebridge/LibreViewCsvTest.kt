@@ -1,5 +1,6 @@
 package io.github.meokey.librebridge
 
+import java.io.File
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -163,6 +164,29 @@ class LibreViewCsvTest {
             LibreViewCsv.splitCsvLine("a,\"b,c\",\"d\"\"e\""),
         )
     }
+
+    @Test
+    fun `bundled sample csv imports twelve points for Sample User`() {
+        // docs/sample-libreview.csv is the reviewer/tester sample;
+        // keep it parseable and identity-gated to "Sample User".
+        val file = listOf(
+            File("../docs/sample-libreview.csv"),
+            File("docs/sample-libreview.csv"),
+        ).first { it.isFile }
+        val result = LibreViewCsv.parse(file.readText(), zone, now)
+        assertFalse(result.corrupted)
+        assertEquals(12, result.importable)
+        assertEquals(12, result.totalRows)
+        assertEquals(0, result.skippedNoValue)
+        assertEquals(0, result.skippedInvalid)
+        assertEquals("S***E U***R", result.maskedGeneratedBy)
+        assertEquals(
+            Anonymize.nameHash("Sample", "User"),
+            result.generatedByNameHash,
+        )
+        assertFalse(result.toString().contains("SAMPLE0000"))
+    }
+
 }
 
 class ImportStatsTest {
