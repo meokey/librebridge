@@ -27,16 +27,34 @@ class PollWorker(context: Context, params: WorkerParameters) :
         val store = CredentialStore(applicationContext)
         if (store.credentials() == null) return Result.success() // not connected
         val writer = HealthConnectWriter(applicationContext)
-        if (!writer.isAvailable || !writer.hasWritePermission()) {
-            PollStatus.record(applicationContext, ok = false, count = 0, error = "health-connect")
-            return Result.success() // user action needed; retrying will not help
-        }
         return try {
+            // Fetch first, write second: the recorded status then
+            // proves the LibreLinkUp connection even when Health
+            // Connect permission is still missing.
             val payload = LibreLinkUpClient(store).fetchGraph()
             val now = Instant.now()
             val points = GlucosePipeline.parseAndMap(payload, GlucosePipeline.Origin.LIBRE, now)
+            if (!writer.isAvailable || !writer.hasWritePermission()) {
+                PollStatus.record(
+                    applicationContext, ok = false, count = points.size,
+                    error = "health-connect",
+                    connections = store.session()?.connectionCount ?: -1,
+                )
+                return Result.success() // user action needed; retrying will not help
+            }
             val written = writer.write(points)
-            PollStatus.record(applicationContext, ok = true, count = written, error = null)
+            PollStatus.record(
+                applicationContext, ok = true, count = written, error = null,
+                connections = store.session()?.connectionCount ?: -1,
+            )
+            Result.success()
+        } catch (e: LibreLinkUpClient.NoConnectionsException) {
+            // Signed in, nobody sharing yet: not a failure. Next
+            // scheduled run re-checks connections with the token.
+            PollStatus.record(
+                applicationContext, ok = false, count = 0,
+                error = "no-follower", connections = 0,
+            )
             Result.success()
         } catch (e: SecurityException) {
             // Platform refused despite the granted list (post-revoke
@@ -85,23 +103,48 @@ class PollWorker(context: Context, params: WorkerParameters) :
     }
 }
 
-/** Last collection outcome, shown on the main screen. No health values. */
+/**
+ * Collection outcomes shown on the main screen and (as a short local
+ * history) in the developer menu. Counts and error codes only — never
+ * credentials, tokens, or glucose values.
+ */
 object PollStatus {
     private const val PREFS = "librebridge"
     private const val KEY_TIME = "last_poll_epoch"
     private const val KEY_OK = "last_poll_ok"
     private const val KEY_COUNT = "last_poll_count"
     private const val KEY_ERROR = "last_poll_error"
+    private const val KEY_CONNECTIONS = "last_poll_connections"
+    private const val KEY_HISTORY = "poll_history"
     const val KEY_FREQUENCY = "poll_frequency_minutes"
+    private const val HISTORY_LIMIT = 10
 
-    data class Status(val epochSecond: Long, val ok: Boolean, val count: Int, val error: String?)
+    data class Status(
+        val epochSecond: Long,
+        val ok: Boolean,
+        val count: Int,
+        val error: String?,
+        val connections: Int = -1,
+    )
 
-    fun record(context: Context, ok: Boolean, count: Int, error: String?) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putLong(KEY_TIME, Instant.now().epochSecond)
+    fun record(
+        context: Context,
+        ok: Boolean,
+        count: Int,
+        error: String?,
+        connections: Int = -1,
+    ) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val status = Status(Instant.now().epochSecond, ok, count, error, connections)
+        val history = (listOf(status) + decodeHistory(prefs.getString(KEY_HISTORY, null)))
+            .take(HISTORY_LIMIT)
+        prefs.edit()
+            .putLong(KEY_TIME, status.epochSecond)
             .putBoolean(KEY_OK, ok)
             .putInt(KEY_COUNT, count)
             .putString(KEY_ERROR, error)
+            .putInt(KEY_CONNECTIONS, connections)
+            .putString(KEY_HISTORY, encodeHistory(history))
             .apply()
     }
 
@@ -114,7 +157,53 @@ object PollStatus {
             prefs.getBoolean(KEY_OK, false),
             prefs.getInt(KEY_COUNT, 0),
             prefs.getString(KEY_ERROR, null),
+            prefs.getInt(KEY_CONNECTIONS, -1),
         )
+    }
+
+    /** Newest first, at most [HISTORY_LIMIT] entries. */
+    fun history(context: Context): List<Status> =
+        decodeHistory(
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getString(KEY_HISTORY, null),
+        )
+
+    // One line per entry: epoch|ok|count|error|connections.
+    // Error codes are internal tokens (no separators), so this stays
+    // parseable without JSON. Pure functions for unit tests.
+    fun encodeHistory(entries: List<Status>): String =
+        entries.joinToString("\n") { entry ->
+            listOf(
+                entry.epochSecond.toString(),
+                if (entry.ok) "1" else "0",
+                entry.count.toString(),
+                entry.error.orEmpty(),
+                entry.connections.toString(),
+            ).joinToString("|")
+        }
+
+    fun decodeHistory(text: String?): List<Status> {
+        if (text.isNullOrEmpty()) return emptyList()
+        return text.lines().mapNotNull { line ->
+            val parts = line.split("|")
+            if (parts.size != 5) return@mapNotNull null
+            val epoch = parts[0].toLongOrNull() ?: return@mapNotNull null
+            Status(
+                epochSecond = epoch,
+                ok = parts[1] == "1",
+                count = parts[2].toIntOrNull() ?: 0,
+                error = parts[3].takeIf { it.isNotEmpty() },
+                connections = parts[4].toIntOrNull() ?: -1,
+            )
+        }
+    }
+
+    /** On disconnect: forget outcomes too, keep the frequency choice. */
+    fun clear(context: Context) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .remove(KEY_TIME).remove(KEY_OK).remove(KEY_COUNT)
+            .remove(KEY_ERROR).remove(KEY_CONNECTIONS).remove(KEY_HISTORY)
+            .apply()
     }
 
     fun frequency(context: Context): Int =

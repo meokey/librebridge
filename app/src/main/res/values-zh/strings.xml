@@ -25,12 +25,18 @@
     <string name="frequency_30">30 分钟</string>
     <string name="frequency_60">60 分钟</string>
     <string name="connect_status_none">尚未连接。</string>
-    <string name="connect_status_saved">登录信息已保存在本机，每 %1$d 分钟获取一次。</string>
+    <string name="connect_status_unverified">登录信息已保存，但尚未验证——请点「连接」。</string>
+    <string name="connect_status_saved">已连接 ✓——%1$d 个共享连接，每 %2$d 分钟获取一次。</string>
+    <string name="connect_status_saved_unknown">登录信息已保存在本机，每 %1$d 分钟获取一次。</string>
     <string name="connect_working">正在连接…</string>
-    <string name="connect_ok">已连接，首次复制了 %1$d 条记录。</string>
+    <string name="connect_ok">已连接 ✓——%2$d 个共享连接，首次复制了 %1$d 条记录。</string>
+    <string name="connect_ok_no_hc">已连接 ✓——%2$d 个共享连接，已获取 %1$d 条读数。请在下方授予 Health Connect 写入权限，才能复制进去。</string>
+    <string name="connect_no_follower">登录成功 ✓——但还没有人向这个账号共享读数（0 个连接）。佩戴者邀请这个邮箱、邀请被接受后，采集会自动开始；LibreBridge 每 %1$d 分钟重新检查一次。</string>
     <string name="connect_failed">连接失败（%1$s）。请检查邮箱和密码，并确认关注者邀请已被接受。</string>
     <string name="poll_status_ok">上次获取 %1$s，写入 %2$d 条记录。</string>
     <string name="poll_status_auth">登录令牌已过期——请在上方重新连接（系统自动填充）。</string>
+    <string name="poll_status_no_follower">上次检查 %1$s——登录正常，仍为 0 个共享连接，等待邀请。</string>
+    <string name="poll_status_no_hc">上次检查 %1$s——已获取 %2$d 条读数，但缺少 Health Connect 写入权限，未能复制。</string>
     <string name="poll_status_error">上次获取 %1$s 未完成（%2$s），会自动重试。</string>
 
     <string name="section_health">Health Connect</string>
@@ -75,6 +81,8 @@
     <string name="dev_restart_hint">权限显示已授予但 Health Connect 拒绝写入——请完全关闭并重开 LibreBridge 后再试。</string>
     <string name="dev_failed">失败：%1$s</string>
     <string name="btn_open_health_connect">打开 Health Connect 检查</string>
+    <string name="dev_log_title">最近采集轮次（最新在前；只有条数和错误码）：</string>
+    <string name="dev_log_empty">尚无采集轮次记录。</string>
 
     <string name="privacy_title">隐私政策</string>
     <string name="privacy_body">LibreBridge 只把血糖记录写进这台设备的 Health Connect，从不读取健康数据。无开发者服务器、无分析、无广告：读数从雅培云端（经佩戴者邀请的 LibreLinkUp 关注者账号）到这台手机再到 Health Connect，不去别处。关注者登录信息用本机 keystore 的密钥加密，永不离开手机。记录可在 Health Connect 设置里删除、权限可随时撤销。完整通路见 app 内「如何工作与你的数据」。</string>

@@ -533,3 +533,31 @@ Abbott, "How LibreLinkUp App Works" — https://www.freestyle.abbott/en-ca/suppo
   (12 readings, 15 minutes apart, newest about 15 minutes ago;
   matches MockData.buildPayload), so reviewers look under "Today"
   in Health Connect. 说明 mock 时间自动设为最近约 3 小时。
+
+## 15. v0.4.3 connection-status observability / 连接状态可观测性 (2026-12-20)
+
+- **Problem / 问题**: with a no-data follower account, v0.4.2 could
+  not prove sign-in worked: login succeeded, the connections list was
+  empty, and the app reported "Couldn't connect (AuthException)" —
+  indistinguishable from a wrong password. No viewable log existed
+  (only a last-check line after a successful poll). 无数据账号登录成功
+  却报连接失败，与密码错误无法区分，且无可查看 log。
+- **Four states / 四种状态**: not connected / signed in waiting
+  (0 shared connections, invite pending) / connected to N shared
+  connection(s) / saved sign-in not yet verified. The connect result
+  and the persistent status line both use them; credentials are saved
+  only after sign-in is verified, so the UI never claims a failed
+  connection. 状态行明确区分四态，凭据验证成功后才保存。
+- **Waiting state is live / 等待态是活的**: the 0-connections session
+  token is cached (patientId empty), scheduled polls re-check the
+  connections list with the token, and collection starts by itself
+  once the invite is accepted — no password re-entry. 邀请被接受后
+  自动开始采集，无需重新输密码。
+- **Last round + history / 最近一轮与历史**: last-check line covers
+  written count, waiting, fetched-but-no-HC-permission (fetch runs
+  before the permission check so connection proof is not masked),
+  auth expiry, and error code with time. The developer menu lists
+  the last 10 rounds (time, outcome/error code, record count,
+  connection count) — local only, never credentials, tokens, or
+  glucose values. Disconnect clears the history. dev 菜单可看最近
+  10 轮 log，只有条数与错误码。

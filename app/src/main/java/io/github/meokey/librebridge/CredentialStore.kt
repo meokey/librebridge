@@ -46,14 +46,27 @@ class CredentialStore(context: Context) {
         prefs.edit().remove(KEY_CREDENTIALS).remove(KEY_SESSION).apply()
     }
 
-    /** Cached LibreLinkUp session: token + account-id hash + patient id. */
-    data class Session(val token: String, val accountId: String, val patientId: String)
+    /**
+     * Cached LibreLinkUp session: token + account-id hash + patient id.
+     * patientId is empty (connectionCount 0) when sign-in succeeded but
+     * nobody shares readings with this follower account yet — a valid
+     * waiting state, kept so polls can detect the invite being accepted
+     * without asking for the password again. connectionCount -1 means
+     * unknown (session saved by an older version).
+     */
+    data class Session(
+        val token: String,
+        val accountId: String,
+        val patientId: String,
+        val connectionCount: Int = -1,
+    )
 
     fun saveSession(session: Session) {
         val json = JSONObject()
             .put("token", session.token)
             .put("accountId", session.accountId)
             .put("patientId", session.patientId)
+            .put("connectionCount", session.connectionCount)
             .toString()
         prefs.edit().putString(KEY_SESSION, encrypt(json)).apply()
     }
@@ -64,10 +77,11 @@ class CredentialStore(context: Context) {
         val token = json.optString("token")
         val accountId = json.optString("accountId")
         val patientId = json.optString("patientId")
-        return if (token.isEmpty() || accountId.isEmpty() || patientId.isEmpty()) {
+        val connectionCount = json.optInt("connectionCount", -1)
+        return if (token.isEmpty() || accountId.isEmpty()) {
             null
         } else {
-            Session(token, accountId, patientId)
+            Session(token, accountId, patientId, connectionCount)
         }
     }
 
