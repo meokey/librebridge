@@ -30,6 +30,7 @@ object PatientGate {
     // the owner-name confirmation starts from a clean, explicit state.
     private const val KEY_LEGACY_HASH = "confirmed_patient_hash"
     private const val KEY_LEGACY_MASKED = "confirmed_patient_masked_name"
+    private const val KEY_PAUSED_HASHES = "paused_patient_hashes"
 
     fun ownerNameHash(context: Context): String? {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -67,6 +68,35 @@ object PatientGate {
      */
     fun isConfirmed(context: Context, patientNameHash: String?): Boolean =
         decide(ownerNameHash(context), patientNameHash)
+
+    // Per-patient polling toggle (v0.4.12, Bill 2026-12-21):
+    // default on; paused patients are still listed each round
+    // (connections re-listed) but their graph is not fetched,
+    // written, or counted in statistics. Persisted by name hash
+    // only — no patientId field is stored for this.
+    fun pausedHashes(context: Context): Set<String> =
+        decodePaused(
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getString(KEY_PAUSED_HASHES, null),
+        )
+
+    fun isPollingEnabled(context: Context, patientNameHash: String?): Boolean =
+        patientNameHash.isNullOrEmpty() || patientNameHash !in pausedHashes(context)
+
+    fun setPollingEnabled(context: Context, patientNameHash: String, enabled: Boolean) {
+        if (patientNameHash.isEmpty()) return
+        val next = pausedHashes(context).toMutableSet()
+        if (enabled) next.remove(patientNameHash) else next.add(patientNameHash)
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putString(KEY_PAUSED_HASHES, encodePaused(next)).apply()
+    }
+
+    /** Pure encode/decode for tests: comma-joined hashes. */
+    fun encodePaused(hashes: Set<String>): String =
+        hashes.filter { it.isNotEmpty() }.sorted().joinToString(",")
+
+    fun decodePaused(text: String?): Set<String> =
+        text?.split(",")?.filter { it.isNotEmpty() }?.toSet().orEmpty()
 
     /** Pure decision for tests: write only on exact hash match. */
     fun decide(ownerNameHash: String?, patientNameHash: String?): Boolean =

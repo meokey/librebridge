@@ -162,5 +162,7 @@
     <string name="patient_line_written">%1$s: %2$d records copied to Health Connect.</string>
     <string name="patient_line_stats_only">%1$s: %2$d readings, statistics only — not copied (name does not match this phone owner).</string>
     <string name="patient_state_written">copied to Health Connect</string>
+    <string name="patient_state_paused">paused — not polled</string>
+    <string name="patient_poll_toggle">Poll this patient</string>
     <string name="patient_state_stats_only">statistics only, not copied</string>
 </resources>

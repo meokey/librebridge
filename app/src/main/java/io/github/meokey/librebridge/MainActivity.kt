@@ -444,6 +444,9 @@ class MainActivity : ComponentActivity() {
             findViewById<Button>(buttonId).setOnClickListener {
                 event("screen", "tab ${tabNames[buttonId]}")
                 select(buttonId)
+                // Numbers must be current on tab return (v0.4.12):
+                // onResume already refreshed, tab switch did not.
+                refreshStatus()
             }
         }
         select(R.id.tab_btn_health)
@@ -474,7 +477,10 @@ class MainActivity : ComponentActivity() {
                     // Every shared patient gated separately (v0.4.8):
                     // only the owner-name match writes, others are
                     // statistics-only with values discarded.
-                    val graphs = LibreLinkUpClient(store).fetchAll(email, password)
+                    val graphs = LibreLinkUpClient(store).fetchAll(
+                        email, password,
+                        pausedHashes = PatientGate.pausedHashes(this@MainActivity),
+                    )
                     var written = 0
                     var fetched = 0
                     var anyWritten = false
@@ -528,7 +534,8 @@ class MainActivity : ComponentActivity() {
                     }
                     ConnectOutcome(
                         if (anyWritten) written else fetched,
-                        graphs.size, state, lines,
+                        store.session()?.connectionCount ?: graphs.size,
+                        state, lines,
                     )
                 }
             }
@@ -636,7 +643,9 @@ class MainActivity : ComponentActivity() {
                 lifecycleScope.launch {
                     runCatching {
                         withContext(Dispatchers.IO) {
-                            val graphs = LibreLinkUpClient(store).fetchAll()
+                            val graphs = LibreLinkUpClient(store).fetchAll(
+                                pausedHashes = PatientGate.pausedHashes(this@MainActivity),
+                            )
                             var written = 0
                             for (graph in graphs) {
                                 val pts = GlucosePipeline.parseAndMap(
@@ -687,7 +696,7 @@ class MainActivity : ComponentActivity() {
     /** Coverage stats lines for the Health Connect tab sections. */
     private fun refreshImportStats() {
         val csvView = findViewById<TextView>(R.id.csv_stats) ?: return
-        val lluView = findViewById<TextView>(R.id.llu_stats) ?: return
+        val lluBox = findViewById<LinearLayout>(R.id.llu_patients) ?: return
         fun line(stats: ImportStats.Stats, noneRes: Int, res: Int): String =
             if (stats.isEmpty) {
                 getString(noneRes)
@@ -702,34 +711,58 @@ class MainActivity : ComponentActivity() {
             ImportStats.read(this, ImportStats.Source.CSV),
             R.string.csv_stats_none, R.string.csv_stats,
         )
+        // Per-patient rows with polling toggle (v0.4.12): each
+        // shared patient shows coverage + state and a switch;
+        // off = paused (listed, graph not fetched). Rebuilt on
+        // every refreshStatus (onResume + tab return).
+        lluBox.removeAllViews()
         val patients = store.session()?.patients.orEmpty()
-        lluView.text = if (patients.size <= 1) {
-            line(
-                ImportStats.read(
-                    this, ImportStats.Source.LIBRELINKUP,
-                    patients.firstOrNull()?.nameHash?.take(8).orEmpty(),
-                ),
-                R.string.llu_stats_none, R.string.llu_stats,
+        if (patients.isEmpty()) {
+            lluBox.addView(TextView(this).apply {
+                text = line(
+                    ImportStats.read(this@MainActivity, ImportStats.Source.LIBRELINKUP),
+                    R.string.llu_stats_none, R.string.llu_stats,
+                )
+                setTextAppearance(R.style.Body)
+                setTextColor(getColor(R.color.text_primary))
+            })
+            return
+        }
+        for (patient in patients) {
+            val enabled = PatientGate.isPollingEnabled(this, patient.nameHash)
+            val stats = ImportStats.read(
+                this, ImportStats.Source.LIBRELINKUP, patient.nameHash.take(8),
             )
-        } else {
-            // Per-patient coverage (v0.4.8): never merged across
-            // shared patients; state shows who writes vs stats-only.
-            patients.joinToString("\n") { patient ->
-                val stats = ImportStats.read(
-                    this, ImportStats.Source.LIBRELINKUP,
-                    patient.nameHash.take(8),
-                )
-                val state = getString(
-                    if (PatientGate.isConfirmed(this, patient.nameHash)) {
+            val state = getString(
+                when {
+                    !enabled -> R.string.patient_state_paused
+                    PatientGate.isConfirmed(this, patient.nameHash) ->
                         R.string.patient_state_written
-                    } else {
-                        R.string.patient_state_stats_only
-                    },
-                )
-                patient.maskedName + " (" + state + "): " + line(
-                    stats, R.string.llu_stats_none, R.string.llu_stats,
-                )
-            }
+                    else -> R.string.patient_state_stats_only
+                },
+            )
+            lluBox.addView(TextView(this).apply {
+                text = patient.maskedName + " (" + state + "): " +
+                    line(stats, R.string.llu_stats_none, R.string.llu_stats)
+                setTextAppearance(R.style.Body)
+                setTextColor(getColor(R.color.text_primary))
+            })
+            lluBox.addView(Switch(this).apply {
+                text = getString(R.string.patient_poll_toggle)
+                setTextColor(getColor(R.color.text_primary))
+                isChecked = enabled
+                setOnCheckedChangeListener { _, checked ->
+                    PatientGate.setPollingEnabled(
+                        this@MainActivity, patient.nameHash, checked,
+                    )
+                    event(
+                        "ui",
+                        "patient polling ${if (checked) "on" else "off"} " +
+                            "${patient.maskedName}#${patient.nameHash.take(8)}",
+                    )
+                    refreshStatus()
+                }
+            })
         }
     }
 
@@ -1130,7 +1163,9 @@ class MainActivity : ComponentActivity() {
                 lifecycleScope.launch {
                     runCatching {
                         withContext(Dispatchers.IO) {
-                            val graphs = LibreLinkUpClient(store).fetchAll()
+                            val graphs = LibreLinkUpClient(store).fetchAll(
+                                pausedHashes = PatientGate.pausedHashes(this@MainActivity),
+                            )
                             var written = 0
                             var anyConfirmed = false
                             for (graph in graphs) {

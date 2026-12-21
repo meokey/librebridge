@@ -38,7 +38,19 @@ class PollWorker(context: Context, params: WorkerParameters) :
             // patient is gated separately (v0.4.8): only the one
             // whose name hash matches the confirmed owner writes;
             // others are statistics-only, values discarded.
-            val graphs = LibreLinkUpClient(store).fetchAll()
+            val paused = PatientGate.pausedHashes(applicationContext)
+            val graphs = LibreLinkUpClient(store).fetchAll(pausedHashes = paused)
+            // Paused patients: listed, graph not fetched (v0.4.12).
+            for (patient in store.session()?.patients.orEmpty()) {
+                if (patient.nameHash in paused) {
+                    EventLog.record(
+                        applicationContext, "round",
+                        "paused patient=${patient.maskedName}#${patient.nameHash.take(8)} " +
+                            "skipped conn=${store.session()?.connectionCount ?: graphs.size} " +
+                            "endpoint=api-ca attempt=$runAttemptCount",
+                    )
+                }
+            }
             val now = Instant.now()
             val mockHeld = DevMode.realWritesHeld(applicationContext)
             var writtenTotal = 0
@@ -104,7 +116,7 @@ class PollWorker(context: Context, params: WorkerParameters) :
                     anyHeld -> "patient-unconfirmed"
                     else -> null
                 },
-                connections = graphs.size,
+                connections = store.session()?.connectionCount ?: graphs.size,
             )
             Result.success()
         } catch (e: LibreLinkUpClient.NoConnectionsException) {

@@ -156,5 +156,7 @@
     <string name="patient_line_written">%1$s：已复制 %2$d 条到 Health Connect。</string>
     <string name="patient_line_stats_only">%1$s：%2$d 条读数，仅作统计，未复制（姓名与本机主人不一致）。</string>
     <string name="patient_state_written">复制到 Health Connect</string>
+    <string name="patient_state_paused">已暂停 — 不轮询</string>
+    <string name="patient_poll_toggle">轮询此病人</string>
     <string name="patient_state_stats_only">仅作统计，未复制</string>
 </resources>
