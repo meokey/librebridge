@@ -145,6 +145,10 @@ class MainActivity : ComponentActivity() {
             event("ui", "tap official link how-librelinkup-works")
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(OFFICIAL_LINK_2)))
         }
+        findViewById<TextView>(R.id.consent_link_privacy).setOnClickListener {
+            event("ui", "tap privacy policy link")
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_LINK)))
+        }
         val agree = findViewById<Button>(R.id.btn_agree)
         val decline = findViewById<Button>(R.id.btn_decline)
         if (firstRun) {
@@ -741,9 +745,20 @@ class MainActivity : ComponentActivity() {
             val parsed = runCatching {
                 withContext(Dispatchers.IO) {
                     val text = contentResolver.openInputStream(uri)?.use { input ->
-                        val bytes = input.readBytes()
-                        require(bytes.size <= CSV_MAX_BYTES) { "file too large" }
-                        bytes.toString(Charsets.UTF_8)
+                        // Stream with a hard cap (v0.4.9): never read
+                        // an unbounded file into memory before the
+                        // size check (OOM on a huge pick).
+                        val out = java.io.ByteArrayOutputStream()
+                        val buf = ByteArray(64 * 1024)
+                        while (true) {
+                            val n = input.read(buf)
+                            if (n < 0) break
+                            require(out.size() + n <= CSV_MAX_BYTES) {
+                                "file too large"
+                            }
+                            out.write(buf, 0, n)
+                        }
+                        out.toString(Charsets.UTF_8.name())
                     } ?: error("cannot open file")
                     LibreViewCsv.parse(text, ZoneId.systemDefault(), Instant.now())
                 }
@@ -1374,6 +1389,12 @@ class MainActivity : ComponentActivity() {
         private const val CSV_MAX_BYTES = 20 * 1024 * 1024
         private const val OFFICIAL_LINK =
             "https://www.freestyle.abbott/en-ca/support/what-is-the-librelinkup-app.html"
+        // GitHub Pages (docs/ on main). Repo name is lowercase
+        // "librebridge"; Pages paths are case-sensitive, so the
+        // lowercase URL is canonical (both cases 404 until Pages
+        // is enabled — live-tested 2026-12-21).
+        private const val PRIVACY_LINK =
+            "https://meokey.github.io/librebridge/privacy-policy.html"
         private const val OFFICIAL_LINK_2 =
             "https://www.freestyle.abbott/en-ca/support/how-does-the-librelinkup-app-work.html"
     }

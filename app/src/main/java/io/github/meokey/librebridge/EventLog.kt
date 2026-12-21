@@ -23,6 +23,10 @@ object EventLog {
 
     data class Event(val epochSecond: Long, val category: String, val detail: String)
 
+    // Synchronized (v0.4.9): UI + PollWorker read-modify-write the
+    // same prefs string; without the lock concurrent appends lose
+    // records. Full-until-manual-clear + disclosed cap unchanged.
+    @Synchronized
     fun record(context: Context, category: String, detail: String) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val event = Event(
@@ -42,6 +46,7 @@ object EventLog {
                 .getString(KEY_EVENTS, null),
         )
 
+    @Synchronized
     fun clear(context: Context) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .remove(KEY_EVENTS)

@@ -24,8 +24,8 @@ android {
         applicationId = "io.github.meokey.librebridge"
         minSdk = 26
         targetSdk = 37
-        versionCode = 17
-        versionName = "0.4.8"
+        versionCode = 18
+        versionName = "0.4.9"
     }
 
     signingConfigs {
@@ -42,7 +42,7 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true // R8 (v0.4.9); consumer rules cover WorkManager/HC
             // Unsigned when no keystore is injected (CI); signed locally
             // for releases. Assigning an empty signing config fails
             // validateSigningRelease.
@@ -66,7 +66,7 @@ dependencies {
     implementation("androidx.activity:activity-ktx:1.13.1")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.11.0")
     implementation("androidx.health.connect:connect-client:1.1.0")
-    implementation("androidx.work:work-runtime-ktx:2.9.1")
+    implementation("androidx.work:work-runtime-ktx:2.12.0")
     // org.json ships with Android; compileOnly for the app, real jar for
     // JVM unit tests of the payload pipeline.
     compileOnly("org.json:json:20240303")

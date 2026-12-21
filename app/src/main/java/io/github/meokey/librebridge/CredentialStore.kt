@@ -74,6 +74,10 @@ class CredentialStore(context: Context) {
         // v0.4.8 multi-patient); patientId/masked/hash above mirror
         // the first for older readers and the log header.
         val patients: List<PatientRef> = emptyList(),
+        // LibreLinkUp region code (v0.4.9): endpoint is
+        // api-<region>.libreview.io; learned from the login
+        // redirect and cached with the session. Default Canada.
+        val region: String = "ca",
     )
 
     data class PatientRef(val maskedName: String, val nameHash: String)
@@ -87,6 +91,7 @@ class CredentialStore(context: Context) {
             .put("patientMaskedName", session.patientMaskedName)
             .put("patientNameHash", session.patientNameHash)
             .put("tokenExpiresAt", session.tokenExpiresAt)
+            .put("region", session.region)
             .put(
                 "patients",
                 JSONArray().apply {
@@ -109,6 +114,7 @@ class CredentialStore(context: Context) {
         val patientMaskedName = json.optString("patientMaskedName")
         val patientNameHash = json.optString("patientNameHash")
         val tokenExpiresAt = json.optLong("tokenExpiresAt", 0)
+        val region = json.optString("region").ifEmpty { "ca" }
         val patientsJson = json.optJSONArray("patients")
         val patients = if (patientsJson == null) {
             emptyList()
@@ -125,6 +131,7 @@ class CredentialStore(context: Context) {
             Session(
                 token, accountId, patientId, connectionCount,
                 patientMaskedName, patientNameHash, tokenExpiresAt, patients,
+                region,
             )
         }
     }
@@ -140,6 +147,10 @@ class CredentialStore(context: Context) {
                 KEY_ALIAS,
                 KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT,
             )
+                // 256-bit so the privacy copy's AES-256 is code-true
+                // (v0.4.9). Existing keys keep their size; only newly
+                // generated keys are affected.
+                .setKeySize(256)
                 .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
                 .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
                 .build(),

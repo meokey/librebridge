@@ -80,6 +80,14 @@
                 android:paddingVertical="8dp"
                 android:text="@string/consent_official_link2"
                 android:textColor="@color/btn_secondary_text" />
+            <TextView
+                android:id="@+id/consent_link_privacy"
+                style="@style/Body"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingVertical="8dp"
+                android:text="@string/consent_privacy_link"
+                android:textColor="@color/btn_secondary_text" />
         </LinearLayout>
     </ScrollView>
 

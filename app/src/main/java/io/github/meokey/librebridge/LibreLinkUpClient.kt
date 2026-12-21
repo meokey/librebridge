@@ -6,7 +6,8 @@ import java.security.MessageDigest
 import org.json.JSONObject
 
 /**
- * Minimal LibreLinkUp follower client (Canada endpoint): login, list
+ * Minimal LibreLinkUp follower client (Canada endpoint only,
+ * v0.4.9 decision — see DESIGN s21): login, list
  * connections, fetch the glucose graph. Method follows the well-known
  * follower-access pattern used by community uploaders (e.g.
  * nightscout-librelink-up); no code is copied.
