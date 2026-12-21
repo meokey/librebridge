@@ -1,0 +1,59 @@
+# Internal testing 发布手册 / Internal Testing Runbook
+
+## 中文
+
+LibreBridge 走 Google Play Internal testing 分发（最多 100 名受邀测试者），不走正式公开发布：免 Health apps 宣言、免 12 人连续 14 天封闭测试，更新更快，也绕开 sideload 的 Advanced Protection 拦截。真要开放公开下载时再转 Production，届时补 Health apps / Health Connect 宣言与 Data Safety 表单（口径与 v0.4.13 一致：只写 WRITE_BLOOD_GLUCOSE、Canada-only、脱敏日志、Disconnect 边界、本地元数据清单）。
+
+### 上传 AAB
+
+1. 从 GitHub Release 下载签名 AAB：https://github.com/meokey/librebridge/releases/download/v0.4.13/librebridge-v0.4.13.aab （APK 同 release，供 sideload 测试）。
+2. Play Console → LibreBridge → Testing → Internal testing → Create new release，上传该 AAB。包名 `io.github.meokey.librebridge` 与签名密钥一经上线不得更换，否则 Health Connect 会当成新应用、数据重复。
+3. 填写 release notes（中英各一句即可），Save → Review release → Start rollout to Internal testing。
+
+### 测试者邀请
+
+1. Internal testing → Testers 页签，建一个 email list，加入测试者邮箱（Weiwei 的 Google 账号邮箱、Bill 自己的）。
+2. 把 opt-in 链接发给测试者；测试者在自己手机上打开链接、接受邀请后，即可在 Play Store 搜到/更新 LibreBridge。
+3. 发布国家/地区只勾加拿大（Canada-only：只连 api-ca.libreview.io，不跟随 region 重定向）。
+
+### App access 审核备注（可直接粘贴）
+
+LibreBridge is Canada-only (connects solely to api-ca.libreview.io; no region-redirect following). It is write-only to Health Connect (WRITE_BLOOD_GLUCOSE) and never reads health data. Reviewer path without an Abbott account: open the app, agree to the consent screen, grant the Health Connect blood-glucose write permission, go to Optional, tap the version label 7 times to open the developer menu, use Write mock data / Delete mock data to verify Health Connect writes, then turn the mock toggle off to resume real collection. Privacy policy: https://meokey.github.io/librebridge/privacy-policy.html — Contact: appcarecentral@gmail.com. Not affiliated with Abbott.
+
+### Weiwei 手机首装预期
+
+1. 从 Play internal track 安装（或 sideload APK 走 Play Store force-stop 清缓存仪式）。
+2. 同意页 → 授予 Health Connect 血糖写入权限 → Health Connect 页确认主人姓名（Weiwei 本人姓名，与 Abbott 账号拼写一致；本地只存 SHA-256 hash 与脱敏标签）。
+3. LibreLinkUp 页用专用 follower 账号登录：先在官方 LibreLinkUp app 注册并接受佩戴者邀请、确认能看到数据、**在官方 app 登出**，再在 LibreBridge 登录——一账号一消费者，官方 app 与 LibreBridge 不要同时用同一 follower 账号；Bill 手机上同一 patient 的轮询 toggle 已关，避免双轮询。
+4. 首轮预期日志：`ok patient=W***I … points≈142 written≈142 conn=…`（written 与 points 大致相等）；去 Health Connect Today 核对读数出现。
+5. 历史补全：LibreView 导出 CSV，在 Health Connect 页导入；与轮询重叠部分靠确定性 ID（`libre3:<epoch>`）自动去重，不会重复。
+6. 若首轮 written=0：看 log 是 mock-mode（dev 菜单 mock toggle 未关）、patient-unconfirmed（主人姓名与 patient 姓名 hash 不一致）还是 no-hc-permission，按 log 行处置。
+
+## English
+
+LibreBridge ships through Google Play Internal testing (up to 100 invited testers), not a public production release: no Health apps declaration, no 12-tester/14-day closed test, faster updates, and no Advanced Protection sideload block. Move to Production only if public download is ever wanted; the Health apps / Health Connect declaration and Data Safety form then apply, aligned with v0.4.13 behaviour (write-only WRITE_BLOOD_GLUCOSE, Canada-only, masked logs, Disconnect scope, local-metadata inventory).
+
+### Upload the AAB
+
+1. Download the signed AAB from the GitHub release: https://github.com/meokey/librebridge/releases/download/v0.4.13/librebridge-v0.4.13.aab (the APK in the same release is for sideload testing).
+2. Play Console → LibreBridge → Testing → Internal testing → Create new release, upload the AAB. The package name `io.github.meokey.librebridge` and signing key must never change after first upload, or Health Connect treats it as a new writer and records duplicate.
+3. Add short release notes, Save → Review release → Start rollout to Internal testing.
+
+### Tester invites
+
+1. Internal testing → Testers tab: create an email list with the testers' Google account addresses (Weiwei's, Bill's).
+2. Send testers the opt-in link; after accepting on their own phone they can install/update LibreBridge from the Play Store.
+3. Set release countries/regions to Canada only (Canada-only: api-ca.libreview.io solely, no region-redirect following).
+
+### App access review notes (paste-ready)
+
+LibreBridge is Canada-only (connects solely to api-ca.libreview.io; no region-redirect following). It is write-only to Health Connect (WRITE_BLOOD_GLUCOSE) and never reads health data. Reviewer path without an Abbott account: open the app, agree to the consent screen, grant the Health Connect blood-glucose write permission, go to Optional, tap the version label 7 times to open the developer menu, use Write mock data / Delete mock data to verify Health Connect writes, then turn the mock toggle off to resume real collection. Privacy policy: https://meokey.github.io/librebridge/privacy-policy.html — Contact: appcarecentral@gmail.com. Not affiliated with Abbott.
+
+### First install on Weiwei's phone: expectations
+
+1. Install from the Play internal track (or sideload the APK via the Play Store force-stop/clear-cache ritual).
+2. Consent screen → grant Health Connect blood-glucose write permission → confirm the owner name on the Health Connect tab (Weiwei's own name, spelled as in the Abbott account; only a SHA-256 hash and masked label are stored).
+3. Sign in on the LibreLinkUp tab with the dedicated follower account: first register and accept the wearer's invite in the official LibreLinkUp app, confirm data is visible, **log out of the official app**, then sign in via LibreBridge — one consumer per account; never use the same follower account in both apps at once. The same patient's polling toggle is already off on Bill's phone to avoid double polling.
+4. Expected first-round log: `ok patient=W***I … points≈142 written≈142 conn=…` (written roughly equals points); verify readings appear in Health Connect Today.
+5. Backfill history with a LibreView CSV export imported on the Health Connect tab; overlap with polling dedupes automatically via deterministic IDs (`libre3:<epoch>`).
+6. If the first round writes 0, read the log line: mock-mode (dev mock toggle still on), patient-unconfirmed (owner-name hash does not match the patient), or no-hc-permission — act on that line.
