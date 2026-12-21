@@ -37,58 +37,79 @@ class LibreLinkUpClient(private val store: CredentialStore) {
     class NoConnectionsException : Exception("signed in, 0 shared connections")
 
 
-    /**
-     * Returns the raw graph payload JSON for the (single) shared patient.
-     * Logs in only when there is no cached session or it was rejected.
-     * Throws NoConnectionsException when signed in with 0 connections.
-     */
-    fun fetchGraph(transientEmail: String? = null, transientPassword: String? = null): String {
-        val cached = store.session()
-        if (cached != null) {
-            try {
-                return graphFor(cached)
-            } catch (e: ApiException) {
-                if (e.httpCode != 401 && e.httpCode != 403) throw e
-                store.clearSession() // stale token: fall through to one login
-            }
-        }
-        // Token rejected/expired: re-login only if the user chose to
-        // save the password; otherwise surface auth so the UI can ask
-        // for the password again (default token-only storage).
-        val credentials = store.credentials()
-        val email = transientEmail ?: credentials?.email
-        val password = transientPassword ?: credentials?.password
-        if (email == null || password == null) {
-            throw AuthException("session expired, password needed", "session-expired")
-        }
-        val session = login(email, password)
-        store.saveSession(session)
-        if (session.connectionCount == 0) throw NoConnectionsException()
-        return graph(session)
-    }
+    /** One shared patient, name already anonymised at parse time. */
+    data class Patient(val patientId: String, val maskedName: String, val nameHash: String)
+
+    data class PatientGraph(val patient: Patient, val payload: String)
 
     /**
-     * Graph for a cached session. A waiting session (no patient yet)
-     * re-checks the connections list with the cached token first, so
-     * an accepted invite is picked up without a new password entry.
+     * Graphs for EVERY patient sharing with this follower (v0.4.8).
+     * Before, only the first connection was fetched and the rest
+     * silently ignored, and a cached session never refreshed the
+     * list — so which patient got processed depended on server
+     * order, and a newly added share was invisible. Now each round
+     * re-lists connections (one extra request) and fetches each
+     * graph; callers gate per patient by name hash.
+     * Throws NoConnectionsException when signed in with 0 connections.
      */
-    private fun graphFor(session: CredentialStore.Session): String {
-        // Refresh connections when waiting for an invite, and once
-        // for pre-v0.4.6 sessions that lack the patient name hash.
-        if (session.patientId.isNotEmpty() && session.patientNameHash.isNotEmpty()) {
-            return graph(session)
+    fun fetchAll(
+        transientEmail: String? = null,
+        transientPassword: String? = null,
+    ): List<PatientGraph> {
+        var session = store.session()
+        if (session == null) {
+            val credentials = store.credentials()
+            val email = transientEmail ?: credentials?.email
+            val password = transientPassword ?: credentials?.password
+            if (email == null || password == null) {
+                throw AuthException("session expired, password needed", "session-expired")
+            }
+            session = login(email, password)
+            store.saveSession(session)
         }
+        return try {
+            graphsFor(session)
+        } catch (e: ApiException) {
+            if (e.httpCode != 401 && e.httpCode != 403) throw e
+            store.clearSession() // stale token: one re-login if possible
+            val credentials = store.credentials()
+            val email = transientEmail ?: credentials?.email
+            val password = transientPassword ?: credentials?.password
+            if (email == null || password == null) {
+                throw AuthException("session expired, password needed", "session-expired")
+            }
+            val fresh = login(email, password)
+            store.saveSession(fresh)
+            graphsFor(fresh)
+        }
+    }
+
+    private fun graphsFor(session: CredentialStore.Session): List<PatientGraph> {
         val connections = request("GET", "$BASE/llu/connections", null, session)
-        val info = parseConnectionInfo(connections)
-        if (info.count == 0 || info.patientId == null) throw NoConnectionsException()
-        val updated = session.copy(
-            patientId = info.patientId,
-            connectionCount = info.count,
-            patientMaskedName = info.maskedName,
-            patientNameHash = info.nameHash,
+        val patients = parsePatients(connections)
+        val first = patients.firstOrNull()
+        store.saveSession(
+            session.copy(
+                patientId = first?.patientId.orEmpty(),
+                connectionCount = patients.size,
+                patientMaskedName = first?.maskedName.orEmpty(),
+                patientNameHash = first?.nameHash.orEmpty(),
+                patients = patients.map {
+                    CredentialStore.PatientRef(it.maskedName, it.nameHash)
+                },
+            ),
         )
-        store.saveSession(updated)
-        return graph(updated)
+        if (patients.isEmpty()) throw NoConnectionsException()
+        return patients.map { patient ->
+            PatientGraph(
+                patient,
+                request(
+                    "GET",
+                    "$BASE/llu/connections/${patient.patientId}/graph",
+                    null, session,
+                ),
+            )
+        }
     }
 
     private fun login(email: String, password: String): CredentialStore.Session {
@@ -97,23 +118,12 @@ class LibreLinkUpClient(private val store: CredentialStore) {
             .put("password", password)
             .toString()
         val response = request("POST", "$BASE/llu/auth/login", body, session = null)
-        val parsed = parseLogin(response) ?: throw AuthException(
+        return parseLogin(response) ?: throw AuthException(
             "login rejected (status=${apiStatus(response)}; wrong password, " +
                 "or a terms action may be required in the official app)",
             "login-status-${apiStatus(response)}",
         )
-        val connections = request("GET", "$BASE/llu/connections", null, parsed)
-        val info = parseConnectionInfo(connections)
-        return parsed.copy(
-            patientId = info.patientId.orEmpty(),
-            connectionCount = info.count,
-            patientMaskedName = info.maskedName,
-            patientNameHash = info.nameHash,
-        )
     }
-
-    private fun graph(session: CredentialStore.Session): String =
-        request("GET", "$BASE/llu/connections/${session.patientId}/graph", null, session)
 
     private fun request(
         method: String,
@@ -217,32 +227,37 @@ class LibreLinkUpClient(private val store: CredentialStore) {
         )
 
         fun parseConnectionInfo(json: String): ConnectionInfo {
+            val patients = parsePatients(json)
+            val first = patients.firstOrNull()
+            return ConnectionInfo(
+                patients.size, first?.patientId,
+                first?.maskedName.orEmpty(), first?.nameHash.orEmpty(),
+            )
+        }
+
+        /** Every shared patient in a connections response. Pure. */
+        fun parsePatients(json: String): List<Patient> {
             val data = runCatching { JSONObject(json).optJSONArray("data") }.getOrNull()
-                ?: return ConnectionInfo(0, null, "")
-            var count = 0
-            var firstPatientId: String? = null
-            var maskedName = ""
-            var nameHash = ""
+                ?: return emptyList()
+            val patients = mutableListOf<Patient>()
             for (i in 0 until data.length()) {
                 val entry = data.optJSONObject(i) ?: continue
                 val patientId = entry.optString("patientId")
                     .takeIf { it.isNotEmpty() } ?: continue
-                count++
-                if (firstPatientId == null) {
-                    firstPatientId = patientId
-                    // Anonymise at parse time: the real name is
-                    // never stored, shown, or logged (v0.4.4).
-                    maskedName = Anonymize.maskName(
+                // Anonymise at parse time: the real name is never
+                // stored, shown, or logged (v0.4.4); hash only.
+                patients += Patient(
+                    patientId,
+                    Anonymize.maskName(
                         listOf(entry.optString("firstName"), entry.optString("lastName"))
                             .filter { it.isNotBlank() }.joinToString(" "),
-                    )
-                    // Name hash only; the real name is discarded here.
-                    nameHash = Anonymize.nameHash(
+                    ),
+                    Anonymize.nameHash(
                         entry.optString("firstName"), entry.optString("lastName"),
-                    ).orEmpty()
-                }
+                    ).orEmpty(),
+                )
             }
-            return ConnectionInfo(count, firstPatientId, maskedName, nameHash)
+            return patients
         }
     }
 }

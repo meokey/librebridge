@@ -64,6 +64,23 @@ class LibreLinkUpClientTest {
     }
 
     @Test
+    fun `connections response yields every patient anonymised`() {
+        val json = """{"status":0,"data":[
+            {"patientId":"p1","firstName":"Biao","lastName":"Chen"},
+            {"patientId":"p2","firstName":"Weiwei","lastName":"Li"},
+            {"patientId":"","firstName":"Ghost","lastName":"Row"}]}"""
+        val patients = LibreLinkUpClient.parsePatients(json)
+        assertEquals(2, patients.size)
+        assertEquals("B***O C***N", patients[0].maskedName)
+        assertEquals("W***I L***I", patients[1].maskedName)
+        // Distinct name hashes: the per-patient gate can tell them apart.
+        assertTrue(patients[0].nameHash.isNotEmpty())
+        assertTrue(patients[0].nameHash != patients[1].nameHash)
+        assertEquals(emptyList<LibreLinkUpClient.Patient>(),
+            LibreLinkUpClient.parsePatients("{}"))
+    }
+
+    @Test
     fun `poll history round-trips counts and error codes only`() {
         val entries = listOf(
             PollStatus.Status(1_700_000_100, ok = false, count = 0, error = "no-follower", connections = 0),

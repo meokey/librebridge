@@ -445,6 +445,11 @@ class MainActivity : ComponentActivity() {
         select(R.id.tab_btn_health)
     }
 
+    private data class ConnectOutcome(
+        val count: Int, val connections: Int, val state: String,
+        val lines: List<String>,
+    )
+
     private fun connect(email: String, password: String) {
         val status = findViewById<TextView>(R.id.connect_status) ?: return
         event("ui", "tap connect endpoint=api-ca")
@@ -462,38 +467,69 @@ class MainActivity : ComponentActivity() {
             val result = runCatching {
                 store.clearSession()
                 withContext(Dispatchers.IO) {
-                    val payload = LibreLinkUpClient(store).fetchGraph(email, password)
-                    val points = GlucosePipeline.parseAndMap(
-                        payload, GlucosePipeline.Origin.LIBRE, Instant.now(),
-                    )
-                    val connections = store.session()?.connectionCount ?: -1
-                    // Stats-only holds: unconfirmed patient, or dev
-                    // mock mode. Pulled for statistics, then
-                    // discarded; nothing written to Health Connect.
-                    val hold = when {
+                    // Every shared patient gated separately (v0.4.8):
+                    // only the owner-name match writes, others are
+                    // statistics-only with values discarded.
+                    val graphs = LibreLinkUpClient(store).fetchAll(email, password)
+                    var written = 0
+                    var fetched = 0
+                    var anyWritten = false
+                    var anyHeld = false
+                    var hcBlocked = false
+                    val lines = mutableListOf<String>()
+                    for (graph in graphs) {
+                        val points = GlucosePipeline.parseAndMap(
+                            graph.payload, GlucosePipeline.Origin.LIBRE, Instant.now(),
+                        )
+                        fetched += points.size
+                        ImportStats.record(
+                            this@MainActivity, ImportStats.Source.LIBRELINKUP,
+                            points, patientKey = graph.patient.nameHash.take(8),
+                        )
+                        val confirmed = PatientGate.isConfirmed(
+                            this@MainActivity, graph.patient.nameHash,
+                        )
+                        when {
+                            DevMode.realWritesHeld(this@MainActivity) || !confirmed -> {
+                                anyHeld = true
+                                lines += getString(
+                                    R.string.patient_line_stats_only,
+                                    graph.patient.maskedName, points.size,
+                                )
+                            }
+                            effectiveWritePermission() -> {
+                                val n = writer.write(points)
+                                written += n
+                                anyWritten = true
+                                lines += getString(
+                                    R.string.patient_line_written,
+                                    graph.patient.maskedName, n,
+                                )
+                            }
+                            else -> {
+                                hcBlocked = true
+                                lines += getString(
+                                    R.string.patient_line_stats_only,
+                                    graph.patient.maskedName, points.size,
+                                )
+                            }
+                        }
+                    }
+                    val state = when {
+                        hcBlocked && !anyWritten -> "health-connect"
+                        anyWritten -> "written"
                         DevMode.realWritesHeld(this@MainActivity) -> "mock-mode"
-                        !PatientGate.isConfirmed(
-                            this@MainActivity, store.session()?.patientNameHash,
-                        ) -> "patient-unconfirmed"
-                        else -> null
+                        anyHeld -> "patient-unconfirmed"
+                        else -> "written"
                     }
-                    when {
-                        hold != null ->
-                            Triple(points.size, connections, hold) to points
-                        effectiveWritePermission() ->
-                            Triple(writer.write(points), connections, "written") to points
-                        else ->
-                            Triple(points.size, connections, "health-connect") to points
-                    }
+                    ConnectOutcome(
+                        if (anyWritten) written else fetched,
+                        graphs.size, state, lines,
+                    )
                 }
             }
-            result.onSuccess { (outcome, points) ->
-                val (count, connections, state) = outcome
-                // Stats metadata updates in every state (written,
-                // stats-only hold); values are never stored.
-                ImportStats.record(
-                    this@MainActivity, ImportStats.Source.LIBRELINKUP, points,
-                )
+            result.onSuccess { outcome ->
+                val (count, connections, state, lines) = outcome
                 event(
                     "connect",
                     "ok conn=$connections records=$count state=$state endpoint=api-ca",
@@ -510,8 +546,8 @@ class MainActivity : ComponentActivity() {
                     "patient-unconfirmed" -> patientPausedText()
                     "mock-mode" -> getString(R.string.mock_mode_paused, count)
                     else -> getString(R.string.connect_ok_no_hc, count, connections)
-                }
-                if (state == "patient-unconfirmed") showPatientGateDialog(points)
+                } + if (connections > 1) "\n" + lines.joinToString("\n") else ""
+                if (state == "patient-unconfirmed") showPatientGateDialog(null)
             }.onFailure { e ->
                 if (e is LibreLinkUpClient.NoConnectionsException) {
                     event("connect", "signed-in no-follower conn=0 endpoint=api-ca")
@@ -552,25 +588,40 @@ class MainActivity : ComponentActivity() {
 
     // --- patient-identity gate (v0.4.5) ---------------------------------
 
-    private fun patientPausedText(): String {
-        val session = store.session()
-        return getString(
-            R.string.patient_paused,
-            session?.patientMaskedName?.takeIf { it.isNotEmpty() } ?: "?",
-        )
+    /** Shared patients whose name hash is not the confirmed owner. */
+    private fun unmatchedPatients(): List<CredentialStore.PatientRef> {
+        val session = store.session() ?: return emptyList()
+        val patients = session.patients.ifEmpty {
+            if (session.patientMaskedName.isEmpty()) {
+                emptyList()
+            } else {
+                listOf(
+                    CredentialStore.PatientRef(
+                        session.patientMaskedName, session.patientNameHash,
+                    ),
+                )
+            }
+        }
+        return patients.filter { !PatientGate.isConfirmed(this, it.nameHash) }
     }
 
+    private fun patientPausedText(): String = getString(
+        R.string.patient_paused,
+        unmatchedPatients().joinToString(", ") { it.maskedName.ifEmpty { "?" } }
+            .ifEmpty { "?" },
+    )
+
     /**
-     * Asks the user to confirm the shared connection is this phone
-     * owner's own data, showing only the masked name and patient
-     * hash tag. [points] already fetched are written on confirm;
-     * null fetches a fresh round. Declining keeps everything
-     * paused (polls also gate on PatientGate).
+     * Asks the user to confirm a shared connection is this phone
+     * owner's own data, showing only the masked name. Shown only
+     * when NO shared patient matches the owner name (v0.4.8): if
+     * one matches, the others stay statistics-only without a
+     * prompt to switch owner. Declining keeps everything paused.
      */
     private fun showPatientGateDialog(points: List<GlucosePipeline.MappedPoint>?) {
-        val session = store.session() ?: return
-        val nameHash = session.patientNameHash.takeIf { it.isNotEmpty() } ?: return
-        val masked = session.patientMaskedName.takeIf { it.isNotEmpty() } ?: "?"
+        val patient = unmatchedPatients().firstOrNull() ?: return
+        val nameHash = patient.nameHash.takeIf { it.isNotEmpty() } ?: return
+        val masked = patient.maskedName.ifEmpty { "?" }
         event("screen", "patient gate shown $masked")
         AlertDialog.Builder(this, R.style.Theme_LibreBridge_Dialog)
             .setTitle(R.string.patient_gate_title)
@@ -580,28 +631,32 @@ class MainActivity : ComponentActivity() {
                 PatientGate.setOwnerNameHash(this, nameHash, masked)
                 lifecycleScope.launch {
                     runCatching {
-                        val toWrite = points ?: withContext(Dispatchers.IO) {
-                            val payload = LibreLinkUpClient(store).fetchGraph()
-                            GlucosePipeline.parseAndMap(
-                                payload, GlucosePipeline.Origin.LIBRE, Instant.now(),
-                            )
-                        }
-                        if (effectiveWritePermission()) {
-                            val written = writer.write(toWrite)
-                            ImportStats.record(
-                                this@MainActivity,
-                                ImportStats.Source.LIBRELINKUP, toWrite,
-                            )
+                        withContext(Dispatchers.IO) {
+                            val graphs = LibreLinkUpClient(store).fetchAll()
+                            var written = 0
+                            for (graph in graphs) {
+                                val pts = GlucosePipeline.parseAndMap(
+                                    graph.payload, GlucosePipeline.Origin.LIBRE,
+                                    Instant.now(),
+                                )
+                                ImportStats.record(
+                                    this@MainActivity,
+                                    ImportStats.Source.LIBRELINKUP, pts,
+                                    patientKey = graph.patient.nameHash.take(8),
+                                )
+                                if (graph.patient.nameHash == nameHash &&
+                                    effectiveWritePermission()
+                                ) {
+                                    written += writer.write(pts)
+                                }
+                            }
                             written
-                        } else {
-                            -1
                         }
                     }.onSuccess { written ->
                         event("connect", "patient confirmed written=$written")
                         PollStatus.record(
-                            this@MainActivity, ok = written >= 0,
-                            count = maxOf(written, 0),
-                            error = if (written >= 0) null else "health-connect",
+                            this@MainActivity, ok = true, count = written,
+                            error = null,
                             connections = store.session()?.connectionCount ?: -1,
                         )
                         refreshStatus()
@@ -643,10 +698,35 @@ class MainActivity : ComponentActivity() {
             ImportStats.read(this, ImportStats.Source.CSV),
             R.string.csv_stats_none, R.string.csv_stats,
         )
-        lluView.text = line(
-            ImportStats.read(this, ImportStats.Source.LIBRELINKUP),
-            R.string.llu_stats_none, R.string.llu_stats,
-        )
+        val patients = store.session()?.patients.orEmpty()
+        lluView.text = if (patients.size <= 1) {
+            line(
+                ImportStats.read(
+                    this, ImportStats.Source.LIBRELINKUP,
+                    patients.firstOrNull()?.nameHash?.take(8).orEmpty(),
+                ),
+                R.string.llu_stats_none, R.string.llu_stats,
+            )
+        } else {
+            // Per-patient coverage (v0.4.8): never merged across
+            // shared patients; state shows who writes vs stats-only.
+            patients.joinToString("\n") { patient ->
+                val stats = ImportStats.read(
+                    this, ImportStats.Source.LIBRELINKUP,
+                    patient.nameHash.take(8),
+                )
+                val state = getString(
+                    if (PatientGate.isConfirmed(this, patient.nameHash)) {
+                        R.string.patient_state_written
+                    } else {
+                        R.string.patient_state_stats_only
+                    },
+                )
+                patient.maskedName + " (" + state + "): " + line(
+                    stats, R.string.llu_stats_none, R.string.llu_stats,
+                )
+            }
+        }
     }
 
     /**
@@ -807,7 +887,7 @@ class MainActivity : ComponentActivity() {
         val sessionNow = store.session()
         val gatePendingNow = connected && sessionNow != null &&
             sessionNow.connectionCount > 0 &&
-            !PatientGate.isConfirmed(this, sessionNow.patientNameHash)
+            unmatchedPatients().size == sessionNow.connectionCount
         findViewById<Button>(R.id.btn_confirm_patient)?.visibility =
             if (gatePendingNow) View.VISIBLE else View.GONE
         if (connectStatus != null && !keepConnectText) {
@@ -1007,22 +1087,28 @@ class MainActivity : ComponentActivity() {
                 lifecycleScope.launch {
                     runCatching {
                         withContext(Dispatchers.IO) {
-                            val payload = LibreLinkUpClient(store).fetchGraph()
-                            val realPoints = GlucosePipeline.parseAndMap(
-                                payload, GlucosePipeline.Origin.LIBRE, Instant.now(),
-                            )
-                            ImportStats.record(
-                                this@MainActivity,
-                                ImportStats.Source.LIBRELINKUP, realPoints,
-                            )
-                            if (!PatientGate.isConfirmed(
-                                    this@MainActivity, store.session()?.patientNameHash,
+                            val graphs = LibreLinkUpClient(store).fetchAll()
+                            var written = 0
+                            var anyConfirmed = false
+                            for (graph in graphs) {
+                                val pts = GlucosePipeline.parseAndMap(
+                                    graph.payload, GlucosePipeline.Origin.LIBRE,
+                                    Instant.now(),
                                 )
-                            ) {
-                                -2 // stats-only: unconfirmed patient
-                            } else {
-                                writer.write(realPoints)
+                                ImportStats.record(
+                                    this@MainActivity,
+                                    ImportStats.Source.LIBRELINKUP, pts,
+                                    patientKey = graph.patient.nameHash.take(8),
+                                )
+                                if (PatientGate.isConfirmed(
+                                        this@MainActivity, graph.patient.nameHash,
+                                    )
+                                ) {
+                                    anyConfirmed = true
+                                    written += writer.write(pts)
+                                }
                             }
+                            if (anyConfirmed) written else -2
                         }
                     }.onSuccess {
                         if (it == -2) {
@@ -1125,7 +1211,11 @@ class MainActivity : ComponentActivity() {
                     ),
                     maskedFollowerEmail = store.credentials()?.email
                         ?.let { Anonymize.maskEmail(it) },
-                    maskedPatientName = session?.patientMaskedName,
+                    maskedPatientName = session?.patients
+                        ?.takeIf { it.isNotEmpty() }
+                        ?.joinToString(", ") {
+                            it.maskedName + "#" + it.nameHash.take(8)
+                        } ?: session?.patientMaskedName,
                     maskedPatientId = session?.patientId
                         ?.takeIf { it.isNotEmpty() }
                         ?.let { Anonymize.maskPatientId(it) },

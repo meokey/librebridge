@@ -152,4 +152,8 @@
     <string name="disconnect_body">这会删除本机已存的登录 token 并停止采集。已写入 Health Connect 的读数保留。随时可用 follower 密码重新连接。</string>
     <string name="csv_name_mismatch">这个文件由 %1$s 生成，与本机已确认姓名不一致。导入会把这些读数写进本机主人的 Health Connect——只有确认是本机主人本人的读数才继续。</string>
     <string name="csv_corrupted">这个文件看起来不是 LibreView 血糖 CSV 导出，无法从中导入任何数据。</string>
+    <string name="patient_line_written">%1$s：已复制 %2$d 条到 Health Connect。</string>
+    <string name="patient_line_stats_only">%1$s：%2$d 条读数，仅作统计，未复制（姓名与本机主人不一致）。</string>
+    <string name="patient_state_written">复制到 Health Connect</string>
+    <string name="patient_state_stats_only">仅作统计，未复制</string>
 </resources>

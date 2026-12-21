@@ -24,8 +24,8 @@ android {
         applicationId = "io.github.meokey.librebridge"
         minSdk = 26
         targetSdk = 37
-        versionCode = 16
-        versionName = "0.4.7"
+        versionCode = 17
+        versionName = "0.4.8"
     }
 
     signingConfigs {

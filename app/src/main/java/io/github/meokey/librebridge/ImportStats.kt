@@ -65,11 +65,12 @@ object ImportStats {
 
     private const val PREFS = "librebridge"
 
-    fun read(context: Context, source: Source): Stats {
+    fun read(context: Context, source: Source, patientKey: String = ""): Stats {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val suffix = if (patientKey.isEmpty()) "" else "_$patientKey"
         return decode(
-            prefs.getString("stats_${source.key}_intervals", null),
-            prefs.getLong("stats_${source.key}_last_import", 0),
+            prefs.getString("stats_${source.key}${suffix}_intervals", null),
+            prefs.getLong("stats_${source.key}${suffix}_last_import", 0),
         )
     }
 
@@ -78,15 +79,19 @@ object ImportStats {
         context: Context,
         source: Source,
         points: List<GlucosePipeline.MappedPoint>,
+        // Per-patient stats bucket (v0.4.8): short name-hash tag so
+        // multiple shared patients never merge into one coverage.
+        patientKey: String = "",
     ) {
         if (points.isEmpty()) return
-        val updated = read(context, source).mergedWith(
+        val suffix = if (patientKey.isEmpty()) "" else "_$patientKey"
+        val updated = read(context, source, patientKey).mergedWith(
             points.map { it.time.epochSecond },
             Instant.now().epochSecond,
         )
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putString("stats_${source.key}_intervals", encode(updated.intervals))
-            .putLong("stats_${source.key}_last_import", updated.lastImportEpoch)
+            .putString("stats_${source.key}${suffix}_intervals", encode(updated.intervals))
+            .putLong("stats_${source.key}${suffix}_last_import", updated.lastImportEpoch)
             .apply()
     }
 

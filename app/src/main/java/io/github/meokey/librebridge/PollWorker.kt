@@ -18,8 +18,9 @@ import java.util.concurrent.TimeUnit
  * make overlapping windows idempotent upserts, so a missed run self-heals
  * on the next one (the graph window covers ~12 hours).
  *
- * Usage: one graph request per run (login only when the cached token is
- * rejected). At 15 min that is 96 requests/day; 30 min = 48; 60 min = 24.
+ * Usage: one connections request + one graph per shared patient per
+ * run (login only when the cached token is rejected). Single patient
+ * at 15 min = 192 requests/day; 30 min = 96; 60 min = 48.
  */
 class PollWorker(context: Context, params: WorkerParameters) :
     CoroutineWorker(context, params) {
@@ -33,64 +34,77 @@ class PollWorker(context: Context, params: WorkerParameters) :
         return try {
             // Fetch first, write second: the recorded status then
             // proves the LibreLinkUp connection even when Health
-            // Connect permission is still missing.
-            val payload = LibreLinkUpClient(store).fetchGraph()
+            // Connect permission is still missing. Every shared
+            // patient is gated separately (v0.4.8): only the one
+            // whose name hash matches the confirmed owner writes;
+            // others are statistics-only, values discarded.
+            val graphs = LibreLinkUpClient(store).fetchAll()
             val now = Instant.now()
-            val points = GlucosePipeline.parseAndMap(payload, GlucosePipeline.Origin.LIBRE, now)
-            // Patient-identity gate (v0.4.5, decline semantics
-            // revised Bill 2026-12-21): an unconfirmed connection
-            // may be pulled for statistics only — coverage metadata
-            // (count/range/last pull) is updated, values are then
-            // discarded, nothing is written to Health Connect or
-            // stored. Declining never disconnects or drops the token.
             val mockHeld = DevMode.realWritesHeld(applicationContext)
-            if (mockHeld || !PatientGate.isConfirmed(
-                    applicationContext, store.session()?.patientNameHash,
+            var writtenTotal = 0
+            var fetchedTotal = 0
+            var anyWritten = false
+            var anyHeld = false
+            var hcBlocked = false
+            for (graph in graphs) {
+                val points = GlucosePipeline.parseAndMap(
+                    graph.payload, GlucosePipeline.Origin.LIBRE, now,
                 )
-            ) {
+                fetchedTotal += points.size
+                val tag = graph.patient.nameHash.take(8)
                 ImportStats.record(
-                    applicationContext, ImportStats.Source.LIBRELINKUP, points,
+                    applicationContext, ImportStats.Source.LIBRELINKUP,
+                    points, patientKey = tag,
                 )
-                EventLog.record(
-                    applicationContext, "round",
-                    "${if (mockHeld) "mock-mode" else "patient-unconfirmed"} stats-only points=${points.size} written=0 " +
-                        "conn=${store.session()?.connectionCount ?: -1} " +
-                        "endpoint=api-ca attempt=$runAttemptCount ms=${elapsed()}",
+                val confirmed = PatientGate.isConfirmed(
+                    applicationContext, graph.patient.nameHash,
                 )
-                PollStatus.record(
-                    applicationContext, ok = false, count = points.size,
-                    error = if (mockHeld) "mock-mode" else "patient-unconfirmed",
-                    connections = store.session()?.connectionCount ?: -1,
-                )
-                return Result.success() // stats-only until confirmed / mock off
+                when {
+                    mockHeld || !confirmed -> {
+                        anyHeld = true
+                        EventLog.record(
+                            applicationContext, "round",
+                            "${if (mockHeld) "mock-mode" else "patient-unconfirmed"} " +
+                                "stats-only patient=${graph.patient.maskedName}#$tag " +
+                                "points=${points.size} written=0 conn=${graphs.size} " +
+                                "endpoint=api-ca attempt=$runAttemptCount ms=${elapsed()}",
+                        )
+                    }
+                    !writer.isAvailable || !writer.hasWritePermission() -> {
+                        hcBlocked = true
+                        EventLog.record(
+                            applicationContext, "round",
+                            "fetched patient=${graph.patient.maskedName}#$tag " +
+                                "points=${points.size} written=0 no-hc-permission " +
+                                "endpoint=api-ca attempt=$runAttemptCount ms=${elapsed()}",
+                        )
+                    }
+                    else -> {
+                        val written = writer.write(points)
+                        writtenTotal += written
+                        anyWritten = true
+                        EventLog.record(
+                            applicationContext, "round",
+                            "ok patient=${graph.patient.maskedName}#$tag " +
+                                "points=${points.size} written=$written conn=${graphs.size} " +
+                                "endpoint=api-ca attempt=$runAttemptCount ms=${elapsed()} " +
+                                "uptimeMin=${SystemClock.elapsedRealtime() / 60_000}",
+                        )
+                    }
+                }
             }
-            if (!writer.isAvailable || !writer.hasWritePermission()) {
-                EventLog.record(
-                    applicationContext, "round",
-                    "fetched points=${points.size} written=0 no-hc-permission " +
-                        "endpoint=api-ca attempt=$runAttemptCount ms=${elapsed()}",
-                )
-                PollStatus.record(
-                    applicationContext, ok = false, count = points.size,
-                    error = "health-connect",
-                    connections = store.session()?.connectionCount ?: -1,
-                )
-                return Result.success() // user action needed; retrying will not help
-            }
-            val written = writer.write(points)
-            ImportStats.record(
-                applicationContext, ImportStats.Source.LIBRELINKUP, points,
-            )
-            EventLog.record(
-                applicationContext, "round",
-                "ok points=${points.size} written=$written " +
-                    "conn=${store.session()?.connectionCount ?: -1} " +
-                    "endpoint=api-ca attempt=$runAttemptCount ms=${elapsed()} " +
-                    "uptimeMin=${SystemClock.elapsedRealtime() / 60_000}",
-            )
             PollStatus.record(
-                applicationContext, ok = true, count = written, error = null,
-                connections = store.session()?.connectionCount ?: -1,
+                applicationContext,
+                ok = anyWritten && !hcBlocked,
+                count = if (anyWritten) writtenTotal else fetchedTotal,
+                error = when {
+                    hcBlocked -> "health-connect"
+                    anyWritten -> null
+                    mockHeld -> "mock-mode"
+                    anyHeld -> "patient-unconfirmed"
+                    else -> null
+                },
+                connections = graphs.size,
             )
             Result.success()
         } catch (e: LibreLinkUpClient.NoConnectionsException) {
