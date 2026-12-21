@@ -137,8 +137,15 @@ class LibreViewCsvTest {
 
     @Test
     fun `connect greyed while password empty`() {
-        assertFalse(MainActivity.connectEnabled(""))
-        assertTrue(MainActivity.connectEnabled("x"))
+        assertFalse(MainActivity.connectEnabled("", ownerConfirmed = true))
+        assertTrue(MainActivity.connectEnabled("x", ownerConfirmed = true))
+    }
+
+    @Test
+    fun `both imports greyed until owner name confirmed`() {
+        assertFalse(MainActivity.connectEnabled("x", ownerConfirmed = false))
+        assertFalse(MainActivity.csvImportEnabled(ownerConfirmed = false))
+        assertTrue(MainActivity.csvImportEnabled(ownerConfirmed = true))
     }
 
     @Test

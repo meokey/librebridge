@@ -110,6 +110,15 @@
                 android:textColor="@color/btn_primary_text"
                 android:textSize="16sp" />
 
+            <TextView
+                android:id="@+id/import_blocked_name"
+                style="@style/Subtitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/import_blocked_name"
+                android:visibility="gone" />
+
             <Button
                 android:id="@+id/btn_disconnect"
                 android:layout_width="match_parent"
@@ -429,6 +438,15 @@
                 android:textAllCaps="false"
                 android:textColor="@color/btn_primary_text"
                 android:textSize="16sp" />
+
+<TextView
+                android:id="@+id/csv_blocked_name"
+                style="@style/Subtitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/import_blocked_name"
+                android:visibility="gone" />
 
             <TextView
                 android:id="@+id/csv_status"

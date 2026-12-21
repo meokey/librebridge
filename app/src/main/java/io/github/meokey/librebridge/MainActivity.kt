@@ -201,7 +201,10 @@ class MainActivity : ComponentActivity() {
         // valid saved connection there is nothing to redo, and a
         // fresh sign-in always needs the password (never saved).
         fun refreshConnectEnabled() {
-            connectButton.isEnabled = connectEnabled(password.text.toString())
+            connectButton.isEnabled = connectEnabled(
+                password.text.toString(),
+                PatientGate.ownerNameHash(this) != null,
+            )
         }
         password.addTextChangedListener(object : TextWatcher {
             override fun afterTextChanged(s: Editable?) = refreshConnectEnabled()
@@ -338,17 +341,44 @@ class MainActivity : ComponentActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(48, 16, 48, 0)
         }
-        fun field(hintRes: Int, value: String) = EditText(this).apply {
-            hint = getString(hintRes)
-            setText(value)
-            minHeight = 140
-            textSize = 16f
+        // Explicit label above each field + explicit colours on
+        // every view (v0.4.7): programmatic EditTexts inherit
+        // nothing reliable inside a dialog — on device the hint/
+        // text rendered same-colour-as-background (invisible,
+        // yellow autofill highlight), and a hint alone does not
+        // say which box is first vs last once typing starts.
+        // Same lesson as the v0.3.1 white-on-white inputs: never
+        // inherit text/hint/background colours, specify all.
+        fun label(labelRes: Int) = TextView(this).apply {
+            text = getString(labelRes)
+            textSize = 14f
+            setTextColor(getColor(R.color.text_secondary))
+            setPadding(0, 24, 0, 6)
         }
-        val first = field(R.string.label_first_name, parts.firstOrNull().orEmpty())
-        val last = field(
-            R.string.label_last_name, parts.drop(1).joinToString(" "),
+        fun field(hintRes: Int, value: String, autofillHint: String) =
+            EditText(this).apply {
+                hint = getString(hintRes)
+                setText(value)
+                minHeight = 140
+                textSize = 16f
+                setTextColor(getColor(R.color.text_primary))
+                setHintTextColor(getColor(R.color.text_secondary))
+                setBackgroundResource(R.drawable.input_bg)
+                setPadding(36, 0, 36, 0)
+                setAutofillHints(autofillHint)
+                importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_YES
+            }
+        val first = field(
+            R.string.hint_first_name, parts.firstOrNull().orEmpty(),
+            "givenName",
         )
+        val last = field(
+            R.string.hint_last_name, parts.drop(1).joinToString(" "),
+            "familyName",
+        )
+        container.addView(label(R.string.label_first_name))
         container.addView(first)
+        container.addView(label(R.string.label_last_name))
         container.addView(last)
         event("screen", "owner name dialog shown")
         val dialog = AlertDialog.Builder(this, R.style.Theme_LibreBridge_Dialog)
@@ -836,11 +866,23 @@ class MainActivity : ComponentActivity() {
                 R.string.btn_name_change
             },
         )
+        // Both imports greyed until owner name confirmed, with the
+        // reason shown at each import (v0.4.7).
+        val ownerConfirmed = PatientGate.ownerNameHash(this) != null
+        findViewById<Button>(R.id.btn_import_csv)?.isEnabled =
+            csvImportEnabled(ownerConfirmed)
+        for (id in listOf(R.id.import_blocked_name, R.id.csv_blocked_name)) {
+            findViewById<TextView>(id)?.visibility =
+                if (ownerConfirmed) View.GONE else View.VISIBLE
+        }
         findViewById<View>(R.id.mock_banner)?.visibility =
             if (DevMode.realWritesHeld(this)) View.VISIBLE else View.GONE
         findViewById<EditText>(R.id.input_password)?.let { password ->
             findViewById<Button>(R.id.btn_connect)?.isEnabled =
-                connectEnabled(password.text.toString())
+                connectEnabled(
+                    password.text.toString(),
+                    PatientGate.ownerNameHash(this) != null,
+                )
         }
         refreshImportStats()
         lifecycleScope.launch {
@@ -1182,8 +1224,18 @@ class MainActivity : ComponentActivity() {
         fun effectiveGranted(granted: Boolean, revokePending: Boolean): Boolean =
             granted && !revokePending
 
-        /** Connect needs a password; empty password greys it (v0.4.6). */
-        fun connectEnabled(password: String): Boolean = password.isNotEmpty()
+        /**
+         * Connect needs a password (empty greys it, v0.4.6) and a
+         * confirmed owner name (v0.4.7): until the owner name hash
+         * is set, both imports (LibreLinkUp collection and CSV)
+         * are greyed - nothing may be imported before the phone
+         * owner is confirmed.
+         */
+        fun connectEnabled(password: String, ownerConfirmed: Boolean): Boolean =
+            password.isNotEmpty() && ownerConfirmed
+
+        /** CSV import greyed until owner name confirmed (v0.4.7). */
+        fun csvImportEnabled(ownerConfirmed: Boolean): Boolean = ownerConfirmed
 
         fun permissionButtons(granted: Boolean, available: Boolean): PermissionButtons =
             PermissionButtons(

@@ -139,6 +139,9 @@
     <string name="name_dialog_body">请输入与 Abbott / LibreView 账号一致的姓和名。只存储 hash，绝不存储姓名本身。</string>
     <string name="label_first_name">名</string>
     <string name="label_last_name">姓</string>
+    <string name="hint_first_name">名（与 Abbott 账号一致）</string>
+    <string name="hint_last_name">姓（与 Abbott 账号一致）</string>
+    <string name="import_blocked_name">请先确认本机主人姓名（Health Connect 页）——确认前导入已禁用，防止读数写进别人的 Health Connect。</string>
     <string name="btn_name_save">保存</string>
     <string name="btn_cancel">取消</string>
     <string name="mock_banner">MOCK 模式——真实读数仅作统计，不写入</string>
