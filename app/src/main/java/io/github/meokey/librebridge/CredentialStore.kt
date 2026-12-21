@@ -74,10 +74,6 @@ class CredentialStore(context: Context) {
         // v0.4.8 multi-patient); patientId/masked/hash above mirror
         // the first for older readers and the log header.
         val patients: List<PatientRef> = emptyList(),
-        // LibreLinkUp region code (v0.4.9): endpoint is
-        // api-<region>.libreview.io; learned from the login
-        // redirect and cached with the session. Default Canada.
-        val region: String = "ca",
     )
 
     data class PatientRef(val maskedName: String, val nameHash: String)
@@ -91,7 +87,6 @@ class CredentialStore(context: Context) {
             .put("patientMaskedName", session.patientMaskedName)
             .put("patientNameHash", session.patientNameHash)
             .put("tokenExpiresAt", session.tokenExpiresAt)
-            .put("region", session.region)
             .put(
                 "patients",
                 JSONArray().apply {
@@ -107,33 +102,7 @@ class CredentialStore(context: Context) {
     fun session(): Session? {
         val blob = prefs.getString(KEY_SESSION, null) ?: return null
         val json = runCatching { JSONObject(decrypt(blob)) }.getOrNull() ?: return null
-        val token = json.optString("token")
-        val accountId = json.optString("accountId")
-        val patientId = json.optString("patientId")
-        val connectionCount = json.optInt("connectionCount", -1)
-        val patientMaskedName = json.optString("patientMaskedName")
-        val patientNameHash = json.optString("patientNameHash")
-        val tokenExpiresAt = json.optLong("tokenExpiresAt", 0)
-        val region = json.optString("region").ifEmpty { "ca" }
-        val patientsJson = json.optJSONArray("patients")
-        val patients = if (patientsJson == null) {
-            emptyList()
-        } else {
-            (0 until patientsJson.length()).mapNotNull { i ->
-                patientsJson.optJSONObject(i)?.let {
-                    PatientRef(it.optString("m"), it.optString("h"))
-                }
-            }
-        }
-        return if (token.isEmpty() || accountId.isEmpty()) {
-            null
-        } else {
-            Session(
-                token, accountId, patientId, connectionCount,
-                patientMaskedName, patientNameHash, tokenExpiresAt, patients,
-                region,
-            )
-        }
+        return parseSession(json)
     }
 
     fun clearSession() = prefs.edit().remove(KEY_SESSION).apply()
@@ -176,6 +145,35 @@ class CredentialStore(context: Context) {
     }
 
     companion object {
+        /**
+         * Pure session-JSON parser (unit-tested). Unknown fields are
+         * ignored, so sessions saved by older versions (e.g. with the
+         * removed v0.4.9 "region" field; endpoint is hard-coded
+         * api-ca, Canada-only) still load after upgrade.
+         */
+        fun parseSession(json: JSONObject): Session? {
+            val token = json.optString("token")
+            val accountId = json.optString("accountId")
+            if (token.isEmpty() || accountId.isEmpty()) return null
+            val patientsJson = json.optJSONArray("patients")
+            val patients = if (patientsJson == null) {
+                emptyList()
+            } else {
+                (0 until patientsJson.length()).mapNotNull { i ->
+                    patientsJson.optJSONObject(i)?.let {
+                        PatientRef(it.optString("m"), it.optString("h"))
+                    }
+                }
+            }
+            return Session(
+                token, accountId, json.optString("patientId"),
+                json.optInt("connectionCount", -1),
+                json.optString("patientMaskedName"),
+                json.optString("patientNameHash"),
+                json.optLong("tokenExpiresAt", 0), patients,
+            )
+        }
+
         private const val PREFS = "librebridge-secrets"
         private const val KEY_CREDENTIALS = "credentials"
         private const val KEY_SESSION = "session"
