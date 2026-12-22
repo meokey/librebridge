@@ -17,7 +17,6 @@ Verified reference of every Google Play Console setting, declaration, permission
 | **Version** | `v0.4.13` (`versionCode 22`) | Current active release on Internal testing. |
 | **SDK compatibility** | `API 26+` (`minSdk 26`), `targetSdk 37` | `18,505` supported Android devices. |
 | **Track & status** | **Internal testing — Active** | Live on `2026-12-21`. |
-| **Opt-in URL** | `https://play.google.com/apps/internaltest/4698677064828607979` | Tester list: `LibreBridge Internal Testers` (`2` testers). |
 | **Artifact (AAB)** | `https://github.com/meokey/librebridge/releases/download/v0.4.13/librebridge-v0.4.13.aab` | SHA-256: `8c88ddca…3fc` (truncated in source notes). |
 | **Source repository** | `https://github.com/meokey/librebridge` | MIT License. |
 | **Developer contact email** | `appcarecentral@gmail.com` | Used across Privacy Policy, IARC rating, and Store Listing contact details. |
