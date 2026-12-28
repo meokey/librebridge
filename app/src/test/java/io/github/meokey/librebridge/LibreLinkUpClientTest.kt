@@ -81,17 +81,6 @@ class LibreLinkUpClientTest {
     }
 
     @Test
-    fun `poll history round-trips counts and error codes only`() {
-        val entries = listOf(
-            PollStatus.Status(1_700_000_100, ok = false, count = 0, error = "no-follower", connections = 0),
-            PollStatus.Status(1_700_000_000, ok = true, count = 48, error = null, connections = 1),
-        )
-        assertEquals(entries, PollStatus.decodeHistory(PollStatus.encodeHistory(entries)))
-        assertEquals(emptyList<PollStatus.Status>(), PollStatus.decodeHistory(null))
-        assertEquals(emptyList<PollStatus.Status>(), PollStatus.decodeHistory("garbage"))
-    }
-
-    @Test
     fun `frequencies are the three user choices with 15 minute floor`() {
         assertEquals(listOf(15, 30, 60), PollWorker.FREQUENCIES_MINUTES)
     }

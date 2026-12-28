@@ -89,6 +89,11 @@ class LogExportTest {
         assertFalse(dirty.contains("bill@example.com"))
         assertFalse(dirty.contains("00000000"))
         assertFalse(dirty.contains("|"))
+        // State suffix fields survive sanitising (v0.4.14).
+        assertEquals(
+            "error http-403 battery=55% charging=false doze=true",
+            EventLog.sanitize("error http-403 battery=55% charging=false doze=true"),
+        )
     }
 
     @Test
@@ -105,13 +110,22 @@ class LogExportTest {
     }
 
     @Test
-    fun `log retention is full with disclosed safety cap`() {
-        // No 10-round truncation: kept until manual clear.
-        assertEquals(100_000, PollStatus.HISTORY_LIMIT)
-        val many = (1..500).map {
-            PollStatus.Status(it.toLong(), ok = true, count = 1, error = null, connections = 1)
-        }
-        assertEquals(many, PollStatus.decodeHistory(PollStatus.encodeHistory(many)))
+    fun `log rotates in 7-day segments with retention pruning`() {
+        // Bucket alignment: any time inside a 7-day window maps to
+        // the same segment file; the next window starts a new one.
+        val day = 86_400L
+        val start = EventLog.bucketStartDay(200 * day)
+        assertEquals(start, EventLog.bucketStartDay((start + 6) * day + 3600))
+        assertEquals(start + 7, EventLog.bucketStartDay((start + 7) * day))
+        assertEquals("log-$start.txt", EventLog.segmentName(start))
+        assertEquals(start, EventLog.bucketStartOf("log-$start.txt"))
+        assertEquals(null, EventLog.bucketStartOf("other.txt"))
+        // Retention: segment expires only when its whole bucket is
+        // past the period (default 1 year).
+        assertEquals(365, EventLog.DEFAULT_RETENTION_DAYS)
+        assertFalse(EventLog.segmentExpired(start, start + 365, 365))
+        assertTrue(EventLog.segmentExpired(start, start + 372, 365))
+        assertTrue(EventLog.segmentExpired(start, start + 97, 90))
     }
 
     @Test

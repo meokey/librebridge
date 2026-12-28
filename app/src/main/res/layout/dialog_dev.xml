@@ -124,6 +124,18 @@
             android:textSize="16sp" />
     </LinearLayout>
 
+
+    <Button
+        android:id="@+id/btn_copy_log_7d"
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/btn_secondary"
+        android:text="@string/btn_copy_log_7d"
+        android:textAllCaps="false"
+        android:textColor="@color/btn_secondary_text"
+        android:textSize="16sp" />
+
     <Button
         android:id="@+id/btn_copy_log"
         android:layout_width="match_parent"

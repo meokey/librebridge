@@ -2,11 +2,11 @@
 
 ## 中文
 
-LibreBridge 走 Google Play Internal testing 分发（最多 100 名受邀测试者），不走正式公开发布：免 Health apps 宣言、免 12 人连续 14 天封闭测试，更新更快，也绕开 sideload 的 Advanced Protection 拦截。真要开放公开下载时再转 Production，届时补 Health apps / Health Connect 宣言与 Data Safety 表单（口径与 v0.4.13 一致：只写 WRITE_BLOOD_GLUCOSE、Canada-only、脱敏日志、Disconnect 边界、本地元数据清单）。
+LibreBridge 走 Google Play Internal testing 分发（最多 100 名受邀测试者），不走正式公开发布：免 Health apps 宣言、免 12 人连续 14 天封闭测试，更新更快，也绕开 sideload 的 Advanced Protection 拦截。真要开放公开下载时再转 Production，届时补 Health apps / Health Connect 宣言与 Data Safety 表单（口径与 v0.4.14 一致：只写 WRITE_BLOOD_GLUCOSE、Canada-only、脱敏日志、Disconnect 边界、本地元数据清单）。
 
 ### 上传 AAB
 
-1. 从 GitHub Release 下载签名 AAB：https://github.com/meokey/librebridge/releases/download/v0.4.13/librebridge-v0.4.13.aab （APK 同 release，供 sideload 测试）。
+1. 从 GitHub Release 下载签名 AAB：https://github.com/meokey/librebridge/releases/download/v0.4.14/librebridge-v0.4.14.aab （APK 同 release，供 sideload 测试）。
 2. Play Console → LibreBridge → Testing → Internal testing → Create new release，上传该 AAB。包名 `io.github.meokey.librebridge` 与签名密钥一经上线不得更换，否则 Health Connect 会当成新应用、数据重复。
 3. 填写 release notes（中英各一句即可），Save → Review release → Start rollout to Internal testing。
 
@@ -33,7 +33,7 @@ LibreBridge is Canada-only (connects solely to api-ca.libreview.io; no region-re
 
 - **商店素材**：`docs/store-assets/` — icon-512.png（512×512）、feature-graphic-1024x500.png、三张 1152×2048 真机截图（姓名/coverage/last-checked 已涂黑）。
 - **Play App Signing**：首次上传时开启（默认即开）；upload keystore（alias `librebridge`）+ 密码线下备份在 Bill 密码管理器，不进 Git。包名与签名定死不换。
-- **versionCode**：每版递增（v0.4.13 = 22）；同 versionCode 重传会被 Play 拒绝，改代码必升版。
+- **versionCode**：每版递增（v0.4.14 = 23）；同 versionCode 重传会被 Play 拒绝，改代码必升版。
 - **Health apps 宣言**（Production 时）：类别选 Medical → Diseases and Conditions Management（糖尿病数据同步）；声明非医疗器械、不诊断/治疗/预防、无实时警报；外部硬件为 FreeStyle Libre 传感器（经 LibreLinkUp follower 或 LibreView CSV 读取，非蓝牙直连）。
 - **Health Connect 权限说明**：仅 `WRITE_BLOOD_GLUCOSE` 只写同步——把用户授权的 follower/CSV 血糖读数写入本机 Health Connect；从不读取 Health Connect 数据；mock 测试记录（`mock:` 前缀）可由 app 内删除。
 - **Data Safety 逐项**：
@@ -48,11 +48,11 @@ LibreBridge is Canada-only (connects solely to api-ca.libreview.io; no region-re
 
 ## English
 
-LibreBridge ships through Google Play Internal testing (up to 100 invited testers), not a public production release: no Health apps declaration, no 12-tester/14-day closed test, faster updates, and no Advanced Protection sideload block. Move to Production only if public download is ever wanted; the Health apps / Health Connect declaration and Data Safety form then apply, aligned with v0.4.13 behaviour (write-only WRITE_BLOOD_GLUCOSE, Canada-only, masked logs, Disconnect scope, local-metadata inventory).
+LibreBridge ships through Google Play Internal testing (up to 100 invited testers), not a public production release: no Health apps declaration, no 12-tester/14-day closed test, faster updates, and no Advanced Protection sideload block. Move to Production only if public download is ever wanted; the Health apps / Health Connect declaration and Data Safety form then apply, aligned with v0.4.14 behaviour (write-only WRITE_BLOOD_GLUCOSE, Canada-only, masked logs, Disconnect scope, local-metadata inventory).
 
 ### Upload the AAB
 
-1. Download the signed AAB from the GitHub release: https://github.com/meokey/librebridge/releases/download/v0.4.13/librebridge-v0.4.13.aab (the APK in the same release is for sideload testing).
+1. Download the signed AAB from the GitHub release: https://github.com/meokey/librebridge/releases/download/v0.4.14/librebridge-v0.4.14.aab (the APK in the same release is for sideload testing).
 2. Play Console → LibreBridge → Testing → Internal testing → Create new release, upload the AAB. The package name `io.github.meokey.librebridge` and signing key must never change after first upload, or Health Connect treats it as a new writer and records duplicate.
 3. Add short release notes, Save → Review release → Start rollout to Internal testing.
 
@@ -79,7 +79,7 @@ LibreBridge is Canada-only (connects solely to api-ca.libreview.io; no region-re
 
 - **Store assets**: `docs/store-assets/` — icon-512.png (512×512), feature-graphic-1024x500.png, three 1152×2048 real-device screenshots (names/coverage/last-checked redacted).
 - **Play App Signing**: enable at first upload (the default); keep the upload keystore (alias `librebridge`) and its password backed up offline in Bill's password manager, never in Git. Package name and signing key are fixed forever.
-- **versionCode**: increments every release (v0.4.13 = 22); Play rejects re-uploads of the same versionCode, so any code change ships as a new version.
+- **versionCode**: increments every release (v0.4.14 = 23); Play rejects re-uploads of the same versionCode, so any code change ships as a new version.
 - **Health apps declaration** (at Production): Medical → Diseases and Conditions Management (diabetes data sync); declare not a medical device, no diagnosis/treatment/prevention, no real-time alarms; external hardware is the FreeStyle Libre sensor, read via a LibreLinkUp follower account or LibreView CSV, never direct Bluetooth.
 - **Health Connect permission rationale**: `WRITE_BLOOD_GLUCOSE` write-only sync — writes the user's authorized follower/CSV glucose readings into on-device Health Connect; never reads Health Connect data; mock test records (`mock:` prefix) are deletable in-app.
 - **Data Safety, item by item**:

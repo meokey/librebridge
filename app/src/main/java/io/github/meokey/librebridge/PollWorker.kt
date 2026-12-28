@@ -1,6 +1,14 @@
 package io.github.meokey.librebridge
 
+import android.app.usage.UsageStatsManager
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.os.BatteryManager
+import android.os.Build
+import android.os.PowerManager
 import android.os.SystemClock
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
@@ -28,8 +36,25 @@ class PollWorker(context: Context, params: WorkerParameters) :
     override suspend fun doWork(): Result {
         val startedMs = SystemClock.elapsedRealtime()
         fun elapsed() = SystemClock.elapsedRealtime() - startedMs
+        // Round-start line (v0.4.14): a missing start line means
+        // WorkManager never ran (Doze/standby/no-network constraint/
+        // force-stop); start without outcome means killed mid-round.
+        EventLog.record(
+            applicationContext, "round",
+            "round-start attempt=$runAttemptCount " +
+                "uptimeMin=${SystemClock.elapsedRealtime() / 60_000}",
+        )
         val store = CredentialStore(applicationContext)
-        if (store.credentials() == null) return Result.success() // not connected
+        if (store.credentials() == null) {
+            EventLog.record(
+                applicationContext, "round",
+                "skipped not-connected attempt=$runAttemptCount ms=${elapsed()}",
+            )
+            return Result.success()
+        }
+        // Recovery detection: first ok round after a non-ok outcome
+        // carries the device-state suffix, like failure rounds do.
+        val recovering = PollStatus.read(applicationContext)?.let { !it.ok } == true
         val writer = HealthConnectWriter(applicationContext)
         return try {
             // Fetch first, write second: the recorded status then
@@ -76,6 +101,10 @@ class PollWorker(context: Context, params: WorkerParameters) :
                 val confirmed = PatientGate.isConfirmed(
                     applicationContext, graph.patient.nameHash,
                 )
+                // Newest point age (v0.4.14): distinguishes upstream
+                // lag (graph full but stale) from a local pause.
+                val newestAgeMin = points.maxOfOrNull { it.time }
+                    ?.let { (now.epochSecond - it.epochSecond) / 60 } ?: -1
                 when {
                     mockHeld || !confirmed -> {
                         anyHeld = true
@@ -83,7 +112,7 @@ class PollWorker(context: Context, params: WorkerParameters) :
                             applicationContext, "round",
                             "${if (mockHeld) "mock-mode" else "patient-unconfirmed"} " +
                                 "stats-only patient=${graph.patient.maskedName}#$tag " +
-                                "points=${points.size} written=0 conn=$totalConnections " +
+                                "points=${points.size} written=0 newestAgeMin=$newestAgeMin conn=$totalConnections " +
                                 "endpoint=api-ca attempt=$runAttemptCount ms=${elapsed()}",
                         )
                     }
@@ -92,7 +121,7 @@ class PollWorker(context: Context, params: WorkerParameters) :
                         EventLog.record(
                             applicationContext, "round",
                             "fetched patient=${graph.patient.maskedName}#$tag " +
-                                "points=${points.size} written=0 conn=$totalConnections no-hc-permission " +
+                                "points=${points.size} written=0 newestAgeMin=$newestAgeMin conn=$totalConnections no-hc-permission " +
                                 "endpoint=api-ca attempt=$runAttemptCount ms=${elapsed()}",
                         )
                     }
@@ -103,9 +132,10 @@ class PollWorker(context: Context, params: WorkerParameters) :
                         EventLog.record(
                             applicationContext, "round",
                             "ok patient=${graph.patient.maskedName}#$tag " +
-                                "points=${points.size} written=$written conn=$totalConnections " +
+                                "points=${points.size} written=$written newestAgeMin=$newestAgeMin conn=$totalConnections " +
                                 "endpoint=api-ca attempt=$runAttemptCount ms=${elapsed()} " +
-                                "uptimeMin=${SystemClock.elapsedRealtime() / 60_000}",
+                                "uptimeMin=${SystemClock.elapsedRealtime() / 60_000}" +
+                                if (recovering) " recovered ${deviceState(applicationContext)}" else "",
                         )
                     }
                 }
@@ -127,7 +157,7 @@ class PollWorker(context: Context, params: WorkerParameters) :
         } catch (e: LibreLinkUpClient.NoConnectionsException) {
             EventLog.record(
                 applicationContext, "round",
-                "no-follower conn=0 endpoint=api-ca attempt=$runAttemptCount ms=${elapsed()}",
+                "no-follower conn=0 endpoint=api-ca attempt=$runAttemptCount ms=${elapsed()} ${deviceState(applicationContext)}",
             )
             // Signed in, nobody sharing yet: not a failure. Next
             // scheduled run re-checks connections with the token.
@@ -139,7 +169,7 @@ class PollWorker(context: Context, params: WorkerParameters) :
         } catch (e: SecurityException) {
             EventLog.record(
                 applicationContext, "round",
-                "hc-refused SecurityException ms=${elapsed()}",
+                "hc-refused SecurityException ms=${elapsed()} ${deviceState(applicationContext)}",
             )
             // Platform refused despite the granted list (post-revoke
             // zombie state). Do not retry and do not persist a
@@ -151,7 +181,7 @@ class PollWorker(context: Context, params: WorkerParameters) :
             EventLog.record(
                 applicationContext, "round",
                 "auth-failed ${e.code} endpoint=api-ca " +
-                    "attempt=$runAttemptCount ms=${elapsed()}",
+                    "attempt=$runAttemptCount ms=${elapsed()} ${deviceState(applicationContext)}",
             )
             PollStatus.record(applicationContext, ok = false, count = 0, error = "auth")
             Result.success() // bad sign-in: wait for the user, do not hammer login
@@ -159,7 +189,7 @@ class PollWorker(context: Context, params: WorkerParameters) :
             EventLog.record(
                 applicationContext, "round",
                 "error ${(e as? LibreLinkUpClient.ApiException)?.let { "http-${it.httpCode}" } ?: e.javaClass.simpleName} " +
-                    "endpoint=api-ca attempt=$runAttemptCount ms=${elapsed()} retrying",
+                    "endpoint=api-ca attempt=$runAttemptCount ms=${elapsed()} retrying ${deviceState(applicationContext)}",
             )
             PollStatus.record(
                 applicationContext, ok = false, count = 0,
@@ -200,6 +230,45 @@ class PollWorker(context: Context, params: WorkerParameters) :
 }
 
 /**
+ * Device state suffix for failure/recovery round lines (v0.4.14):
+ * battery/charging/network/standby-bucket/doze, so a delayed or
+ * failed round can be told apart from an Abbott-side refusal.
+ * Counts and states only — no identifiers, no glucose values.
+ */
+internal fun deviceState(context: Context): String {
+    val battery = context.registerReceiver(
+        null, IntentFilter(Intent.ACTION_BATTERY_CHANGED),
+    )
+    val level = battery?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+    val scale = battery?.getIntExtra(BatteryManager.EXTRA_SCALE, -1) ?: -1
+    val pct = if (level >= 0 && scale > 0) level * 100 / scale else -1
+    val charging = (battery?.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
+        ?: -1) == BatteryManager.BATTERY_STATUS_CHARGING ||
+        (battery?.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
+            ?: -1) == BatteryManager.BATTERY_STATUS_FULL
+    val connectivity = context.getSystemService(ConnectivityManager::class.java)
+    val caps = connectivity.activeNetwork
+        ?.let { connectivity.getNetworkCapabilities(it) }
+    val network = when {
+        caps == null -> "none"
+        caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "wifi"
+        caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "cellular"
+        caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> "ethernet"
+        else -> "other"
+    }
+    val standby = if (Build.VERSION.SDK_INT >= 28) {
+        context.getSystemService(UsageStatsManager::class.java)
+            ?.appStandbyBucket ?: -1
+    } else {
+        -1
+    }
+    val doze = context.getSystemService(PowerManager::class.java)
+        ?.isDeviceIdleMode ?: false
+    return "battery=$pct% charging=$charging network=$network " +
+        "standbyBucket=$standby doze=$doze"
+}
+
+/**
  * Collection outcomes shown on the main screen and (as a short local
  * history) in the developer menu. Counts and error codes only — never
  * credentials, tokens, or glucose values.
@@ -211,17 +280,8 @@ object PollStatus {
     private const val KEY_COUNT = "last_poll_count"
     private const val KEY_ERROR = "last_poll_error"
     private const val KEY_CONNECTIONS = "last_poll_connections"
-    private const val KEY_HISTORY = "poll_history"
+    private const val KEY_HISTORY = "poll_history" // pre-v0.4.14, removed on record
     const val KEY_FREQUENCY = "poll_frequency_minutes"
-
-    /**
-     * Full log retention (v0.4.4, Bill 2026-12-20): rounds are kept
-     * until the user manually clears them in the developer menu —
-     * no 10-round truncation. One short line per round at up to
-     * 96 rounds/day is tiny; this cap (~2.8 years at 96/day) only
-     * guards against unbounded growth and is disclosed in the UI.
-     */
-    const val HISTORY_LIMIT = 100_000
 
     data class Status(
         val epochSecond: Long,
@@ -231,7 +291,10 @@ object PollStatus {
         val connections: Int = -1,
     )
 
-    @Synchronized // v0.4.9: same read-modify-write race as EventLog
+    // v0.4.14: last outcome only. The per-round history list is
+    // gone — it duplicated the EventLog round line in every export
+    // (2 lines per round) and rewrote a growing prefs string.
+    @Synchronized
     fun record(
         context: Context,
         ok: Boolean,
@@ -243,15 +306,12 @@ object PollStatus {
         val status = Status(
             Instant.now().epochSecond, ok, count, sanitizeError(error), connections,
         )
-        val history = (listOf(status) + decodeHistory(prefs.getString(KEY_HISTORY, null)))
-            .take(HISTORY_LIMIT)
-        prefs.edit()
+        prefs.edit().remove(KEY_HISTORY)
             .putLong(KEY_TIME, status.epochSecond)
             .putBoolean(KEY_OK, ok)
             .putInt(KEY_COUNT, count)
             .putString(KEY_ERROR, status.error)
             .putInt(KEY_CONNECTIONS, connections)
-            .putString(KEY_HISTORY, encodeHistory(history))
             .apply()
     }
 
@@ -268,13 +328,6 @@ object PollStatus {
         )
     }
 
-    /** Newest first; full log until manually cleared (see cap). */
-    fun history(context: Context): List<Status> =
-        decodeHistory(
-            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                .getString(KEY_HISTORY, null),
-        )
-
     /**
      * History stores error codes only. Anything that is not a short
      * internal token ("no-follower", "HTTP 401", an exception class
@@ -283,36 +336,6 @@ object PollStatus {
      */
     fun sanitizeError(error: String?): String? =
         error?.takeIf { it.length <= 40 && it.all { c -> c.isLetterOrDigit() || c in " -_." } }
-
-    // One line per entry: epoch|ok|count|error|connections.
-    // Error codes are internal tokens (no separators), so this stays
-    // parseable without JSON. Pure functions for unit tests.
-    fun encodeHistory(entries: List<Status>): String =
-        entries.joinToString("\n") { entry ->
-            listOf(
-                entry.epochSecond.toString(),
-                if (entry.ok) "1" else "0",
-                entry.count.toString(),
-                entry.error.orEmpty(),
-                entry.connections.toString(),
-            ).joinToString("|")
-        }
-
-    fun decodeHistory(text: String?): List<Status> {
-        if (text.isNullOrEmpty()) return emptyList()
-        return text.lines().mapNotNull { line ->
-            val parts = line.split("|")
-            if (parts.size != 5) return@mapNotNull null
-            val epoch = parts[0].toLongOrNull() ?: return@mapNotNull null
-            Status(
-                epochSecond = epoch,
-                ok = parts[1] == "1",
-                count = parts[2].toIntOrNull() ?: 0,
-                error = parts[3].takeIf { it.isNotEmpty() },
-                connections = parts[4].toIntOrNull() ?: -1,
-            )
-        }
-    }
 
     /**
      * On disconnect: forget the last-outcome line, keep the
