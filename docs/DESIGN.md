@@ -819,3 +819,21 @@ Abbott, "How LibreLinkUp App Works" — https://www.freestyle.abbott/en-ca/suppo
 
 - **conn semantics**: every round-log line reports conn= as the total shared-connection count (session connectionCount) — ok, stats-only, paused, and no-hc-permission lines alike — matching the summary line. Previously ok/stats-only lines used graphs.size, which shrinks when a patient is paused by the toggle and disagreed with the summary (spotted in Bill's 2026-12-21 device log).
 - **Internal publish**: Play Console verification passed; distribution is Internal testing (no Health declaration, no closed test). Runbook in docs/internal-testing.md, whole-chapter bilingual (AAB upload, tester invites, Canada only, App access notes, first-round expectations on Weiwei's phone). Full docs sweep aligned with v0.4.13 behaviour (toggle, Canada-only, masked logs, Disconnect scope, metadata inventory).
+
+## 24. v0.4.14 log rotation + 排障字段 (2026-12-28)
+
+### 中文
+
+- **起因**：Weiwei 报告下午约 4 点同步暂停后自动补回；log 核查证明 LibreBridge 每轮 ok 写入 HC、GlucoseVault 上游无断档，实为 Google Fit 侧延迟。但核查暴露三盲区：不记最新数据点时间（ok 行分不清上游滞后 vs 本地暂停）、无轮次开始行（无行分不清调度没跑/启动被杀/未连接静默返回）、导出时间戳分钟精度。且全量 copy 约 29 天日志即触 Android clipboard Binder 上限（约 50 万字符）且无异常捕获可能闪退；粘贴转抄链实测截断+garbled。存储侧 SharedPreferences 全量字符串每轮 O(n) 重写。
+- **Rotation**：log 改 append-only 分段文件（filesDir/logs/，每 7 天一个文件 log-<bucketStartEpochDay>.txt），新一周自动新文件、追加不重写旧数据；保留期 Optional 可见设置（90 天/1 年默认/2 年），超期整段删除；旧 prefs log 首次使用迁移入分段。PollStatus 只留最近一轮结果，每轮重复摘要行删除（导出每轮 2 行→1 行）。
+- **Placement（Bill 2026-12-28 定）**：Optional 用户可见——保留期设置、复制最近 48 小时、分享 log 文件（FileProvider cacheDir/logs，text/plain）；Dev 菜单留复制最近 7 天、复制全部（200K 字符预检+try/catch，超限提示改文件分享）、清空。
+- **格式精简+补缺**：round-start 行、未连接 skipped 行、ok/stats-only/no-hc 行加 newestAgeMin（最新点距今分钟）、失败与恢复首轮附 battery/charging/network/standbyBucket/doze 状态后缀、导出时间戳 ISO 带秒+offset、导出头加 log-scope/retention/segments。匿名化不变：掩码姓名/邮箱、hash 标识、无血糖值。
+- **用量**：每轮多 1 行 round-start（约 60 字节，96 轮/天约 6KB/天）；分段追加 O(1) 替代 O(n) prefs 重写；请求数不变（192/天单 patient 15 分钟）。
+
+### English
+
+- **Trigger**: Weiwei reported sync pausing around 4 pm then backfilling; log review proved LibreBridge wrote to Health Connect every round and the GlucoseVault upstream had no gap — it was Google Fit-side delay. The review exposed three blind spots: no newest-point age (an ok line cannot tell upstream lag from a local pause), no round-start line (a missing line cannot tell never-scheduled from killed-mid-round from silent not-connected return), and minute-precision export timestamps. Full-log copy also hit the Android clipboard Binder limit (~500k chars) at about 29 days of log with no exception handling (crash risk), the paste-and-relay chain measurably truncated and garbled lines, and SharedPreferences storage rewrote the whole log string every round, O(n).
+- **Rotation**: the log is now append-only segment files (filesDir/logs/, one log-<bucketStartEpochDay>.txt per 7 days); a new week starts a new file and appends never rewrite old data. Retention is a user-visible Optional setting (90 days / 1 year default / 2 years); whole expired segments are deleted. The pre-v0.4.14 prefs log migrates into segments on first use. PollStatus keeps only the last outcome; the duplicate per-round summary line is removed (export goes from 2 lines per round to 1).
+- **Placement (Bill, 2026-12-28)**: Optional is user-visible — retention setting, copy last 48 hours, share log file (FileProvider over cacheDir/logs, text/plain). The developer menu keeps copy last 7 days, copy full (200k-char pre-check plus try/catch; oversize points to file share), and clear.
+- **Format**: round-start lines, skipped not-connected lines, newestAgeMin on ok/stats-only/no-hc lines, battery/charging/network/standbyBucket/doze state suffix on failure and first recovery round, ISO timestamps with seconds and offset, log-scope/retention/segments in the export header. Anonymisation unchanged: masked names/emails, hashed identifiers, never glucose values.
+- **Usage**: one extra round-start line per round (~60 bytes, ~6 KB/day at 96 rounds); O(1) segment appends replace O(n) prefs rewrites; request count unchanged (192/day, single patient, 15 min).

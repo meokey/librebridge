@@ -78,12 +78,24 @@
     <string name="dev_restart_hint">权限显示已授予但 Health Connect 拒绝写入——请完全关闭并重开 LibreBridge 后再试。</string>
     <string name="dev_failed">失败：%1$s</string>
     <string name="btn_open_health_connect">打开 Health Connect 检查</string>
-    <string name="dev_log_title">事件 log——共 %1$d 条，全量保留至你手动清空（显示最近 %2$d 条；动作、后果、条数和错误码，标识已匿名；安全上限 100,000）：</string>
+    <string name="dev_log_title">事件 log——共 %1$d 条，7 天一个文件轮换（显示最近 %2$d 条；动作、后果、条数和错误码，标识已匿名；保留期在「可选」设置）：</string>
     <string name="dev_log_empty">尚无采集轮次记录。</string>
     <string name="btn_refresh_log">刷新 log</string>
     <string name="btn_clear_log">清空 log</string>
     <string name="dev_log_cleared">Log 已清空。</string>
-    <string name="btn_copy_log">一键复制全部 log（已匿名）</string>
+    <string name="btn_copy_log">复制全部 log（已匿名）</string>
+    <string name="btn_copy_log_7d">复制最近 7 天 log（已匿名）</string>
+    <string name="dev_log_too_large">Log 共 %1$dK 字符，超出剪贴板容量。请用「可选」里的「分享 log 文件」。</string>
+    <string name="dev_log_copy_failed">复制/分享失败（%1$s）。请试「可选」里的「分享 log 文件」。</string>
+    <string name="section_log">排障 log</string>
+    <string name="log_help">手机本地保留一份小的匿名 log（动作、后果、条数和错误码，绝不含血糖值），按 7 天一个文件轮换，方便排查同步问题。除非你主动复制或分享，不会发送到任何地方。</string>
+    <string name="log_retention_title">Log 保留期</string>
+    <string name="retention_90">90 天</string>
+    <string name="retention_365">1 年</string>
+    <string name="retention_730">2 年</string>
+    <string name="btn_copy_log_48h">复制最近 48 小时 log（已匿名）</string>
+    <string name="btn_share_log">分享 log 文件（已匿名）</string>
+    <string name="log_shared">Log 文件已备好分享——已匿名（只有掩码姓名/邮箱和 hash 标识，绝不含凭据或血糖值）。</string>
     <string name="dev_log_copied">Log 已复制——已匿名（无姓名、ID、凭据、血糖值），可直接粘贴回报。</string>
 
 

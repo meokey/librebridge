@@ -21,7 +21,9 @@ import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.health.connect.client.PermissionController
+import androidx.core.content.FileProvider
 import androidx.lifecycle.lifecycleScope
+import java.io.File
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -297,6 +299,40 @@ class MainActivity : ComponentActivity() {
         }
         findViewById<Button>(R.id.btn_opt_mobile).setOnClickListener {
             openOptional(SettingsIntents.OptionalSetting.MOBILE_DATA)
+        }
+        // Log rotation/retention + export (v0.4.14, user-visible in
+        // Optional): 7-day segment files, retention period setting,
+        // copy last 48 hours, share the full log as a file. Full/7d
+        // copy and clear stay in the developer menu.
+        val retention = findViewById<RadioGroup>(R.id.log_retention_group)
+        retention.check(
+            when (EventLog.retentionDays(this)) {
+                90 -> R.id.retention_90
+                730 -> R.id.retention_730
+                else -> R.id.retention_365
+            },
+        )
+        retention.setOnCheckedChangeListener { _, checkedId ->
+            val days = when (checkedId) {
+                R.id.retention_90 -> 90
+                R.id.retention_730 -> 730
+                else -> 365
+            }
+            event("ui", "log retention changed to ${days}d")
+            EventLog.setRetentionDays(this, days)
+        }
+        val logStatus = findViewById<TextView>(R.id.log_status)
+        findViewById<Button>(R.id.btn_copy_log_48h).setOnClickListener {
+            event("ui", "tap copy log 48h")
+            lifecycleScope.launch {
+                logStatus.text = copyLogToClipboard(sinceHours = 48)
+            }
+        }
+        findViewById<Button>(R.id.btn_share_log).setOnClickListener {
+            event("ui", "tap share log file")
+            lifecycleScope.launch {
+                logStatus.text = shareLogFile()
+            }
         }
         findViewById<Button>(R.id.btn_confirm_patient).setOnClickListener {
             event("ui", "tap review patient identity")
@@ -1226,34 +1262,11 @@ class MainActivity : ComponentActivity() {
         // exported the stale snapshot. Now every read is fresh:
         // on open, on Refresh, every few seconds while open, and
         // again at copy time (full log, not just what is shown).
-        val logFormat = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT)
-            .withLocale(Locale.getDefault())
-        fun roundLines(): List<String> {
-            val rounds = PollStatus.history(this).map { entry ->
-            val time = logFormat.format(
-                Instant.ofEpochSecond(entry.epochSecond)
-                    .atZone(ZoneId.systemDefault()),
-            )
-            val outcome = if (entry.ok) "ok" else (entry.error ?: "error")
-            val connections = if (entry.connections >= 0) {
-                " conn=${entry.connections}"
-            } else {
-                ""
-            }
-                entry.epochSecond to "$time  [round] $outcome  n=${entry.count}$connections"
-            }
-            val events = EventLog.events(this).map { entry ->
-                val time = logFormat.format(
-                    Instant.ofEpochSecond(entry.epochSecond)
-                        .atZone(ZoneId.systemDefault()),
-                )
-                entry.epochSecond to "$time  [${entry.category}] ${entry.detail}"
-            }
-            return (rounds + events).sortedByDescending { it.first }.map { it.second }
-        }
+        fun eventLines(sinceEpochSecond: Long = 0): List<String> =
+            logLines(EventLog.events(this, sinceEpochSecond))
         val logView = view.findViewById<TextView>(R.id.dev_log)
         fun refreshLog() {
-            val lines = roundLines()
+            val lines = eventLines()
             logView.text = getString(
                 R.string.dev_log_title, lines.size, minOf(lines.size, DEV_LOG_SHOWN),
             ) + "\n" + if (lines.isEmpty()) {
@@ -1273,37 +1286,23 @@ class MainActivity : ComponentActivity() {
             refreshLog()
             report(getString(R.string.dev_log_cleared))
         }
-        // One-tap copy of the FULL log for bug reports, read fresh at
-        // copy time. Identifiers are anonymised (name B***L C***N,
-        // patient id hash tag, masked email); glucose values are
-        // never in the log (counts only).
+        // Developer copy scopes (v0.4.14): last 7 days, or the full
+        // log with a clipboard size pre-check (Binder limit ~500k
+        // chars; full copy past ~1 month used to risk a
+        // TransactionTooLargeException crash). Oversize points to
+        // the file share in Optional instead.
+        view.findViewById<Button>(R.id.btn_copy_log_7d).setOnClickListener {
+            event("ui", "dev tap copy log 7d")
+            lifecycleScope.launch {
+                refreshLog()
+                report(copyLogToClipboard(sinceHours = 24 * 7))
+            }
+        }
         view.findViewById<Button>(R.id.btn_copy_log).setOnClickListener {
             event("ui", "dev tap copy full log")
             lifecycleScope.launch {
                 refreshLog()
-                val session = store.session()
-                val export = LogExport.build(
-                    versionName = BuildConfig.VERSION_NAME,
-                    exportedAt = DateTimeFormatter.ISO_OFFSET_DATE_TIME.format(
-                        Instant.now().atZone(ZoneId.systemDefault()),
-                    ),
-                    maskedFollowerEmail = store.credentials()?.email
-                        ?.let { Anonymize.maskEmail(it) },
-                    maskedPatientName = session?.patients
-                        ?.takeIf { it.isNotEmpty() }
-                        ?.joinToString(", ") {
-                            it.maskedName + "#" + it.nameHash.take(8)
-                        } ?: session?.patientMaskedName,
-                    maskedPatientId = session?.patientId
-                        ?.takeIf { it.isNotEmpty() }
-                        ?.let { Anonymize.maskPatientId(it) },
-                    connectionCount = session?.connectionCount ?: -1,
-                    roundLines = roundLines(),
-                    envLines = envHeader(session),
-                )
-                val clipboard = getSystemService(ClipboardManager::class.java)
-                clipboard.setPrimaryClip(ClipData.newPlainText("LibreBridge log", export))
-                report(getString(R.string.dev_log_copied))
+                report(copyLogToClipboard(sinceHours = null))
             }
         }
         refreshDevGate()
@@ -1317,6 +1316,91 @@ class MainActivity : ComponentActivity() {
             }
         }
         log("developer menu opened")
+    }
+
+    /** ISO-8601 with seconds + offset (v0.4.14; was locale SHORT). */
+    private fun logLines(events: List<EventLog.Event>): List<String> {
+        val format = DateTimeFormatter.ISO_OFFSET_DATE_TIME
+        return events.map { entry ->
+            val time = format.format(
+                Instant.ofEpochSecond(entry.epochSecond)
+                    .atZone(ZoneId.systemDefault()),
+            )
+            "$time  [${entry.category}] ${entry.detail}"
+        }
+    }
+
+    private suspend fun buildLogExport(sinceHours: Int?): String {
+        val session = store.session()
+        val since = sinceHours?.let {
+            Instant.now().epochSecond - it * 3600L
+        } ?: 0L
+        return LogExport.build(
+            versionName = BuildConfig.VERSION_NAME,
+            exportedAt = DateTimeFormatter.ISO_OFFSET_DATE_TIME.format(
+                Instant.now().atZone(ZoneId.systemDefault()),
+            ),
+            maskedFollowerEmail = store.credentials()?.email
+                ?.let { Anonymize.maskEmail(it) },
+            maskedPatientName = session?.patients
+                ?.takeIf { it.isNotEmpty() }
+                ?.joinToString(", ") { it.maskedName + "#" + it.nameHash.take(8) }
+                ?: session?.patientMaskedName,
+            maskedPatientId = session?.patientId
+                ?.takeIf { it.isNotEmpty() }
+                ?.let { Anonymize.maskPatientId(it) },
+            connectionCount = session?.connectionCount ?: -1,
+            roundLines = logLines(EventLog.events(this, since)),
+            envLines = envHeader(session) + listOf(
+                "log-scope: " + (sinceHours?.let { "last ${it}h" } ?: "full"),
+                "log-retention-days: ${EventLog.retentionDays(this)}",
+                "log-segments: ${EventLog.segmentFiles(this).size} x 7d",
+            ),
+        )
+    }
+
+    /**
+     * Copy with size pre-check + try/catch (v0.4.14): clipboard
+     * Binder transactions fail around 500k chars; refuse oversize
+     * with a pointer to file share instead of crashing.
+     */
+    private suspend fun copyLogToClipboard(sinceHours: Int?): String {
+        val export = buildLogExport(sinceHours)
+        if (export.length > CLIPBOARD_MAX_CHARS) {
+            event("ui", "copy log refused oversize chars=${export.length}")
+            return getString(R.string.dev_log_too_large, export.length / 1000)
+        }
+        return runCatching {
+            getSystemService(ClipboardManager::class.java)
+                .setPrimaryClip(ClipData.newPlainText("LibreBridge log", export))
+            getString(R.string.dev_log_copied)
+        }.getOrElse { e ->
+            event("ui", "copy log failed ${e.javaClass.simpleName}")
+            getString(R.string.dev_log_copy_failed, e.javaClass.simpleName)
+        }
+    }
+
+    /** Full log as a shareable .txt file (no clipboard limit). */
+    private suspend fun shareLogFile(): String {
+        val export = buildLogExport(sinceHours = null)
+        return runCatching {
+            val dir = File(cacheDir, "logs").apply { mkdirs() }
+            val file = File(dir, "librebridge-log.txt")
+            file.writeText(export)
+            val uri = FileProvider.getUriForFile(
+                this, "$packageName.fileprovider", file,
+            )
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivity(Intent.createChooser(intent, getString(R.string.btn_share_log)))
+            getString(R.string.log_shared)
+        }.getOrElse { e ->
+            event("ui", "share log failed ${e.javaClass.simpleName}")
+            getString(R.string.dev_log_copy_failed, e.javaClass.simpleName)
+        }
     }
 
     /**
@@ -1419,7 +1503,8 @@ class MainActivity : ComponentActivity() {
         @Volatile private var revokePendingProcess = false
         @Volatile private var namePromptShownProcess = false
         private const val DEV_MENU_TAPS = 7
-        private const val DEV_LOG_SHOWN = 100 // display cap; copy is full
+        private const val DEV_LOG_SHOWN = 100 // display cap
+        private const val CLIPBOARD_MAX_CHARS = 200_000 // Binder-safe pre-check
         private const val DEV_LOG_REFRESH_MS = 5_000L
         private const val CSV_MAX_BYTES = 20 * 1024 * 1024
         private const val OFFICIAL_LINK =

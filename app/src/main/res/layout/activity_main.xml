@@ -569,6 +569,102 @@
 
         </LinearLayout>
 
+
+        <!-- Log rotation/retention + export (v0.4.14, user-visible) -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/card_bg"
+            android:orientation="vertical"
+            android:padding="18dp">
+
+            <TextView
+                style="@style/SectionTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/section_log" />
+
+            <TextView
+                style="@style/Body"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/log_help" />
+
+            <TextView
+                style="@style/OptionTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="@string/log_retention_title" />
+
+            <RadioGroup
+                android:id="@+id/log_retention_group"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <RadioButton
+                    style="@style/RadioLabel"
+                    android:id="@+id/retention_90"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:minHeight="52dp"
+                    android:text="@string/retention_90" />
+
+                <RadioButton
+                    style="@style/RadioLabel"
+                    android:id="@+id/retention_365"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:minHeight="52dp"
+                    android:text="@string/retention_365" />
+
+                <RadioButton
+                    style="@style/RadioLabel"
+                    android:id="@+id/retention_730"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:minHeight="52dp"
+                    android:text="@string/retention_730" />
+            </RadioGroup>
+
+            <Button
+                android:id="@+id/btn_copy_log_48h"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/btn_secondary"
+                android:minHeight="52dp"
+                android:text="@string/btn_copy_log_48h"
+                android:textAllCaps="false"
+                android:textColor="@color/btn_secondary_text"
+                android:textSize="15sp" />
+
+            <Button
+                android:id="@+id/btn_share_log"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/btn_secondary"
+                android:minHeight="52dp"
+                android:text="@string/btn_share_log"
+                android:textAllCaps="false"
+                android:textColor="@color/btn_secondary_text"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/log_status"
+                style="@style/Body"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp" />
+        </LinearLayout>
+
         <Button
             android:id="@+id/btn_about"
             android:layout_width="match_parent"

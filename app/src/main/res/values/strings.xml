@@ -83,12 +83,24 @@
     <string name="dev_restart_hint">Health Connect refused although permission shows granted — fully close and reopen LibreBridge, then retry.</string>
     <string name="dev_failed">Failed: %1$s</string>
     <string name="btn_open_health_connect">Open Health Connect to check</string>
-    <string name="dev_log_title">Event log — %1$d entries kept in full until you clear it (showing latest %2$d; actions, outcomes, counts and error codes only, identifiers anonymised; safety cap 100,000):</string>
+    <string name="dev_log_title">Event log — %1$d entries in 7-day segment files (showing latest %2$d; actions, outcomes, counts and error codes only, identifiers anonymised; retention set in Optional):</string>
     <string name="dev_log_empty">No collection rounds recorded yet.</string>
     <string name="btn_refresh_log">Refresh log</string>
     <string name="btn_clear_log">Clear log</string>
     <string name="dev_log_cleared">Log cleared.</string>
     <string name="btn_copy_log">Copy full log (anonymised)</string>
+    <string name="btn_copy_log_7d">Copy last 7 days (anonymised)</string>
+    <string name="dev_log_too_large">Log is %1$dK characters — too large for the clipboard. Use “Share log file” in Optional instead.</string>
+    <string name="dev_log_copy_failed">Copy/share failed (%1$s). Try “Share log file” in Optional.</string>
+    <string name="section_log">Troubleshooting log</string>
+    <string name="log_help">A small anonymised log (actions, outcomes, counts and error codes — never glucose values) is kept on this phone in 7-day files, so a sync problem can be diagnosed. Nothing is sent anywhere unless you copy or share it.</string>
+    <string name="log_retention_title">Keep log for</string>
+    <string name="retention_90">90 days</string>
+    <string name="retention_365">1 year</string>
+    <string name="retention_730">2 years</string>
+    <string name="btn_copy_log_48h">Copy last 48 hours (anonymised)</string>
+    <string name="btn_share_log">Share log file (anonymised)</string>
+    <string name="log_shared">Log file ready to share — anonymised (only masked names/emails and hashed identifiers; never credentials or glucose values).</string>
     <string name="dev_log_copied">Log copied — anonymised (only masked names/emails and hashed identifiers; never credentials or glucose values). Paste it into your report.</string>
 
 
