@@ -837,3 +837,7 @@ Abbott, "How LibreLinkUp App Works" — https://www.freestyle.abbott/en-ca/suppo
 - **Placement (Bill, 2026-12-28)**: Optional is user-visible — retention setting, copy last 48 hours, share log file (FileProvider over cacheDir/logs, text/plain). The developer menu keeps copy last 7 days, copy full (200k-char pre-check plus try/catch; oversize points to file share), and clear.
 - **Format**: round-start lines, skipped not-connected lines, newestAgeMin on ok/stats-only/no-hc lines, battery/charging/network/standbyBucket/doze state suffix on failure and first recovery round, ISO timestamps with seconds and offset, log-scope/retention/segments in the export header. Anonymisation unchanged: masked names/emails, hashed identifiers, never glucose values.
 - **Usage**: one extra round-start line per round (~60 bytes, ~6 KB/day at 96 rounds); O(1) segment appends replace O(n) prefs rewrites; request count unchanged (192/day, single patient, 15 min).
+
+> **Performance debt (recorded 2026-12-28, issue #32):** copy/share runs on the IO thread, but `events()` still reads every segment before filtering by time window. With 2-year retention this will slow copy/dev as the log grows. Fix in a future release: skip old segments by segment time before reading (48h/7d copies read only relevant segments). No data-correctness impact.
+>
+> **性能债（2026-12-28 入册，issue #32）：** copy/share 已走 IO 线程，但 `events()` 仍先读全部 segment 再按时间过滤；2 年保留期下 log 长大后 copy/dev 会变慢。下版修：按 segment 时间先跳过旧段（48h/7d 只读相关段）。不影响数据正确性。
